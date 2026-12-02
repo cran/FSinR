@@ -6,10 +6,7 @@
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import dplyr
 #' @importFrom stats cov
-#' @import rlang
-#' @importFrom rlang UQ
 #' @export
 #'
 #' @examples
@@ -28,40 +25,23 @@ Jd <- function() {
   JdEvaluator <- function(data, class, features) {
     if (!length(features)) {
       return(0)
-      
     }
-    
-    feature.classes <- unique(as.data.frame(data[, class, drop = FALSE]))
-    if (nrow(feature.classes) != 2) {
+
+    classes <- data[[class]]
+    class.values <- unique(classes)
+    if (length(class.values) != 2) {
       stop('Data set is required to have only 2 classes')
-      
     }
-    
-    
-    vectors <- data %>%
-      select(all_of(c(features, class))) %>%
-      group_by(across(all_of(class))) %>%
-      summarise(across(all_of(features), mean), .groups = "drop") %>%
-      select(all_of(features))
-    vector <- unlist(vectors[1, ] - vectors[2, ])
-    
-    matrixA  <- data %>%
-      filter(UQ(as.name(class)) == feature.classes[1, 1]) %>%
-      select(all_of(features)) %>%
-      as.matrix() %>%
-      cov()
-    
-    matrixB  <- data %>%
-      filter(UQ(as.name(class)) == feature.classes[2, 1]) %>%
-      select(all_of(features)) %>%
-      as.matrix() %>%
-      cov()
-    
-    return (as.numeric(t(vector) %*% solve((
-      matrixA + matrixB
-    ) / 2) %*% vector))
+
+    x_plus <- as.matrix(data[classes == class.values[1], features, drop = FALSE])
+    x_minus <- as.matrix(data[classes == class.values[2], features, drop = FALSE])
+
+    # Distance between the class means, weighted by the average covariance of the classes
+    difference <- colMeans(x_plus) - colMeans(x_minus)
+    pooled <- (cov(x_plus) + cov(x_minus)) / 2
+    as.numeric(t(difference) %*% solve(pooled) %*% difference)
   }
-  
+
   attr(JdEvaluator, 'shortName') <- "Jd"
   attr(JdEvaluator, 'name') <- "Jd"
   attr(JdEvaluator, 'target') <- "maximize"

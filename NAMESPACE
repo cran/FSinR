@@ -16,6 +16,7 @@ export(deepFirst)
 export(determinationCoefficient)
 export(directFeatureSelection)
 export(directSearchAlgorithm)
+export(discretizeFeatures)
 export(featureSelection)
 export(filterEvaluator)
 export(fscore)
@@ -50,24 +51,15 @@ export(tabu)
 export(whaleOptimization)
 export(wrapperEvaluator)
 import(GA)
-import(caret)
-import(digest)
-import(dplyr)
-import(e1071)
-import(prodlim)
-import(rlang)
-import(tidyr)
 importFrom(Rdpack,reprompt)
-importFrom(digest,digest)
-importFrom(purrr,map_dbl)
-importFrom(rlang,.data)
-importFrom(rlang,UQ)
-importFrom(stats,aggregate)
-importFrom(stats,as.formula)
-importFrom(stats,complete.cases)
-importFrom(stats,cor.test)
-importFrom(stats,cov)
-importFrom(stats,lm)
-importFrom(stats,model.frame)
-importFrom(stats,runif)
+importFrom(stats,
+  as.formula,
+  complete.cases,
+  cor.test,
+  cov,
+  lm,
+  model.frame,
+  runif,
+  var
+)
 importFrom(utils,capture.output)

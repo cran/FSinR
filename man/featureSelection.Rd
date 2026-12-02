@@ -35,6 +35,7 @@ A list is returned with the results of the feature selection process:
 Performs the feature selection process. Given a search algorithm and an evaluation method, it uses the search algorithm in combination with the evaluation results to guide the feature selection process to an optimal subset.
 }
 \examples{
+\dontshow{if (requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{ 
 
 ## Examples of the feature selection process
@@ -83,7 +84,7 @@ search_method <- searchAlgorithm('geneticAlgorithm',list(popSize=10, maxiter=25,
 # Runs the feature selection process
 res <- featureSelection(mtcars, 'mpg', search_method, wrapper_evaluator)
 }
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 \insertAllCited{}

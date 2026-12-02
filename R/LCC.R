@@ -1,21 +1,10 @@
-#' @importFrom purrr map_dbl
 orderFeatures <- function(data, class, features, measure) {
-  values <- features %>% map_dbl(function(x) measure(data, class ,x))
-  result <- data.frame(feature = features, value = values)
-  # Check for maximization-minimization
-  metricTarget <- attr(measure,'target')
-  if (metricTarget == "maximize") {
-    max <- TRUE
-  } else if (metricTarget == "minimize") {
-    max <- FALSE
-  } else {# Metric is not specified
-    # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-    max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-  }
-  if (max) {
-    return(as.vector(result[order(-result$value),c(1)]))
+  values <- vapply(features, function(x) measure(data, class, x), numeric(1))
+  # Best features first
+  if (isMaximize(measure, data, class)) {
+    features[order(-values)]
   } else {
-    return(as.vector(result[order(result$value),c(1)]))
+    features[order(values)]
   }
 }
 
@@ -54,26 +43,14 @@ LCC <- function(threshold = 0.9) {
   
   LCCHybridSearch <- function(data, class, featureEval=symmetricalUncertain(), featureSetEval=determinationCoefficient()) {
     
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position] 
+    assertSetMeasure(featureSetEval)
+    features <- featureNames(data, class)
     feat.sub <- as.vector(features)
     
     best.value <- featureSetEval(data,class, features)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if (metricTarget == "maximize") {
-      max <- TRUE
-    } else if (metricTarget == "minimize") {
-      max <- FALSE
-    } else {# Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
+    max <- isMaximize(featureSetEval, data, class)
     
     if ((max && best.value >= threshold) || (!max && best.value <= threshold)) {
       feat.sub <- orderFeatures(data, class, feat.sub, featureEval)
@@ -94,14 +71,7 @@ LCC <- function(threshold = 0.9) {
       }
     }
     
-    res <- list(NULL)
-    best.set.aux <- matrix(rep(0,(ncol(data)-1)), ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    best.set.aux[which(column.names[-class.position]%in%feat.sub)] <- 1
-    res[[1]] <- best.set.aux
-    res[[2]] <- best.value
-    names(res) <- c("bestFeatures","bestFitness") 
-    
-    res
+    list(bestFeatures = subsetMatrix(featureNames(data, class), feat.sub), bestFitness = best.value)
   }
   attr(LCCHybridSearch,'shortName') <- "LCC"
   attr(LCCHybridSearch,'name') <- "Linear Consistency-Constrained"

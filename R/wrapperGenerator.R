@@ -1,4 +1,3 @@
-library(caret)
 #' generaWrapper
 #'
 #' @author Alfonso Jiménez-Vílchez
@@ -15,11 +14,9 @@ library(caret)
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
 #' @export
-#' @import caret
-#' @import e1071
 #' @importFrom stats as.formula
 #'
-#' @examples
+#' @examplesIf requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)
 #'\donttest{ 
 #'
 #' ## Examples of a wrapper evaluator generation
@@ -51,6 +48,10 @@ library(caret)
 #' }
 wrapperEvaluator <- function(learner, resamplingParams=list(), fittingParams=list()) {
 
+  if (!requireNamespace("caret", quietly = TRUE)) {
+    stop("Package 'caret' is needed for wrapper measures. Install it with install.packages(\"caret\")", call. = FALSE)
+  }
+
   wrapperEvaluatorFunction <- function(original_data, class, features) {
 
     # Check for empty set of features
@@ -60,6 +61,10 @@ wrapperEvaluator <- function(learner, resamplingParams=list(), fittingParams=lis
     # Check for missing data
     if( any( apply(original_data, 2, function(x) { any(is.na(x)) } ) ) ){
       stop('Feature selection cannot be performed with missing values. Try to impute them previously with the preProcces function of the caret package')
+    }
+    # caret needs e1071 to compute the classification metrics
+    if (!is.numeric(original_data[[class]]) && !requireNamespace("e1071", quietly = TRUE)) {
+      stop("Package 'e1071' is needed for wrapper measures in classification problems. Install it with install.packages(\"e1071\")", call. = FALSE)
     }
     # Obtain only the desired columns
     train_data <- subset(original_data, select = c(features,class))

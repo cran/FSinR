@@ -35,6 +35,7 @@ A list is returned with the results of the direct feature selection process:
 Performs the direct feature selection process. Given a direct search algorithm and an evaluation method, it uses the direct search algorithm in combination with the evaluation results to guide the feature selection process to an optimal subset.
 }
 \examples{
+\dontshow{if (requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{ 
 
 ## Examples of the direct feature selection process
@@ -83,7 +84,7 @@ direct_search_method <- directSearchAlgorithm('selectKBest',list(k=2))
 # Runs the direct feature selection process
 res <- directFeatureSelection(mtcars, 'mpg', direct_search_method, wrapper_evaluator)
 }
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 \insertAllCited{}

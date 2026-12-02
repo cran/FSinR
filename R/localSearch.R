@@ -34,362 +34,123 @@
 hillClimbing <- function(start=NULL, nneigh=NULL, repeats=1, verbose=FALSE){
 
   hillClimbingSearch <- function(data, class, featureSetEval){
-    
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    
+    assertSetMeasure(featureSetEval)
     # Check parameters
+    nFeatures <- length(data) - 1
     if(is.null(nneigh)){
-      nneigh <- length(data)-1
+      nneigh <- nFeatures
     }else{
-      if((nneigh < 1) || (nneigh>(length(data)-1))) stop('The number of neighbors to consider must be a number between 1 and the total number of features')
+      if((nneigh < 1) || (nneigh > nFeatures)) stop('The number of neighbors to consider must be a number between 1 and the total number of features')
     }
-    
     if(!is.null(start)){
-      if(length(start) != ncol(data)-1) stop('The initial vector has a number of erroneous features')
+      if(length(start) != nFeatures) stop('The initial vector has a number of erroneous features')
     }
-    
-    
     if(repeats < 1) stop('Incorrect number of repetitions')
-    
-    # Extract and eliminate the class to have only the features in the variable 'features' 
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
-    
-    # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
-    
-    generateNeighbors <- function(bestFeatures, nneigh){
-      
+
+    features <- featureNames(data, class)
+    max <- isMaximize(featureSetEval, data, class)
+
+    # A random non-empty subset of features
+    randomSubset <- function(){
       repeat{
-        # Generate the features to change to generate the neighbors
-        pos <- sample(1:length(bestFeatures), nneigh, replace=FALSE)
-        
-        # Matrix with the neighbor
-        neigh <- matrix(rep(NA,length(bestFeatures)*nneigh), nrow=nneigh)
-        
-        # Generate the neighbors
-        for(i in 1:length(pos)){
-          auxNeigh <- bestFeatures
-          auxNeigh[pos[i]] <- abs(auxNeigh[pos[i]]-1)
-          neigh[i,] <- auxNeigh
-        }
-        
-        # Any neighbor equal to 0?
-        zero <- which( apply(neigh,1,function(x){sum(x)}) == 0)
-        if(length(zero)!=0){
-          neigh <- neigh[-zero,]
-        }
-        
-        
-        # If not, return the neigborgs
-        if(nrow(neigh)!=0){
-          break
-        }     
+        random <- sample(0:1, nFeatures, replace = TRUE)
+        if(any(random != 0)) return(random)
       }
-      
-      return(neigh) 
     }
-    
-    # Generate a random start point
+
+    # Neighbors: the subsets that differ from the current one in one feature (the empty subset is not allowed)
+    generateNeighbors <- function(current, nneigh){
+      repeat{
+        pos <- sample(seq_along(current), nneigh, replace = FALSE)
+        neigh <- matrix(rep(current, each = nneigh), nrow = nneigh)
+        neigh[cbind(seq_len(nneigh), pos)] <- 1 - neigh[cbind(seq_len(nneigh), pos)]
+        neigh <- neigh[rowSums(neigh) != 0, , drop = FALSE]
+        if(nrow(neigh) != 0) return(neigh)
+      }
+    }
+
+    evaluate <- function(subset) featureSetEval(data, class, features[which(subset == 1)])
+
     if(is.null(start)){
-      repeat{
-        random <- sample(0:1, length(features), replace = TRUE)     
-        if(sum(random!=0)){
-          start <- random
-          break
-        }      
-      } 
+      start <- randomSubset()
     }
-    
-    
+
     # List with results
-    res <- list(NULL)
-    res[[1]] <- NA
-    res[[2]] <- NA
-    res[[3]] <- list(NULL)
-    res[[4]] <- list(NULL)
-    ncol <- 2 + (ncol(data)-1)
-    res[[5]] <- list(NULL)
-    names(res) <- c("bestFeatures","bestFitness","initialVector","initialFitness","trace")
-    
-    
-    # Algorithm repetition
-    for(j in 1:repeats){
-      
-      # Initialize features
-      if(j==1){
-        if(all(start==0)){
-          repeat{
-            start <- sample(0:1,ncol(data)-1,replace=TRUE)
-            if(!all(start==0)){
-              break
-            }
-          }
-        } 
-      }else{
-        repeat{
-          start <- sample(0:1,ncol(data)-1,replace=TRUE)
-          if(!all(start==0)){
-            break
-          }
-        }   
+    res <- list(bestFeatures = NA, bestFitness = NA, initialVector = list(NULL), initialFitness = list(NULL), trace = list(NULL))
+    traceNames <- c("iter", paste0("x", seq_along(start)), "fitness")
+
+    # Best solution of all the repetitions (a solution is better if it has a better value, or the same one with fewer features)
+    updateGlobal <- function(subset, fitness){
+      if(isBetter(fitness, bestGlobalFitness, max) || (fitness == bestGlobalFitness && sum(subset) < sum(bestGlobalFeatures))){
+        bestGlobalFeatures <<- subset
+        bestGlobalFitness <<- fitness
       }
-      
-      
+    }
+
+    for(j in 1:repeats){
+      if(j > 1 || all(start == 0)){
+        start <- randomSubset()
+      }
       bestFeatures <- start
-      bestFitness <- featureSetEval(data, class, features[which(start==1)])
-      if(j==1){ # First repetition, it's the best
+      bestFitness <- evaluate(start)
+      if(j == 1){
         bestGlobalFeatures <- bestFeatures
         bestGlobalFitness <- bestFitness
-      }else{ # If not, check with the best global
-        if(max){
-          if(bestFitness>bestGlobalFitness){
-            bestGlobalFitness <- bestFitness
-            bestGlobalFeatures <- bestFeatures
-          }else if(bestFitness==bestGlobalFitness){
-            featuresOld <- sum(bestGlobalFeatures)
-            featuresNew <- sum(bestFeatures)
-            
-            if(featuresNew<featuresOld){
-              bestGlobalFitness <- bestFitness
-              bestGlobalFeatures <- bestFeatures               
-            }
-          }
-        }else{
-          if(bestFitness<bestGlobalFitness){
-            bestGlobalFitness <- bestFitness
-            bestGlobalFeatures <- bestFeatures
-          }else if(bestFitness==bestGlobalFitness){
-            featuresOld <- sum(bestGlobalFeatures)
-            featuresNew <- sum(bestFeatures)
-            
-            if(featuresNew<featuresOld){
-              bestGlobalFitness <- bestFitness
-              bestGlobalFeatures <- bestFeatures               
-            }
-          }
-        }
-        
+      }else{
+        updateGlobal(bestFeatures, bestFitness)
       }
-      res[[3]][[j]] <- bestFeatures; names(res$initialVector)[j] <- paste("Repetition",j,sep="")
-      res[[4]][[j]] <- bestFitness; names(res$initialFitness)[j] <- paste("Repetition",j,sep="")
-      if(verbose==TRUE){
-        if(repeats>1){
-          cat(paste("HC | Repetition = ",j,"\n",sep=""))
+      res$initialVector[[j]] <- bestFeatures; names(res$initialVector)[j] <- paste("Repetition", j, sep = "")
+      res$initialFitness[[j]] <- bestFitness; names(res$initialFitness)[j] <- paste("Repetition", j, sep = "")
+      if(verbose == TRUE){
+        if(repeats > 1){
+          message(paste("HC | Repetition = ", j, sep = ""))
         }
-        cat(paste("HC | InitialVector = ",paste(bestFeatures,collapse="")," | InitialFitness = ",round(bestFitness,7),"\n"))
+        message(paste("HC | InitialVector = ", paste(bestFeatures, collapse = ""), " | InitialFitness = ", round(bestFitness, 7)))
       }
-      
+
       iter <- 1
-      
-      # Algorithm start
       repeat{
-        
-        # Generate the neighbors
         neighbors <- generateNeighbors(bestFeatures, nneigh)
-        
-        # Calculate the fitness
-        fitness <- c()
-        for(i in 1:nrow(neighbors)){
-          fitness <- c(fitness, featureSetEval(data,class,features[which(neighbors[i,]==1)]))
+        fitness <- apply(neighbors, 1, evaluate)
+
+        # Best neighbor (with the fewest number of features; at random if there is still a tie)
+        neighFitness <- if(max) max(fitness) else min(fitness)
+        best <- which(fitness == neighFitness)
+        if(length(best) > 1){
+          numFeatures <- rowSums(neighbors[best, , drop = FALSE])
+          fewest <- which(numFeatures == min(numFeatures))
+          best <- if(length(fewest) == 1) best[fewest] else best[sample(fewest, 1)]
         }
-        
-        # For maximization
-        if(max){
-          # Get the best fitness
-          maxFitness <- max(fitness)
-          neighMaxFitness <- neighbors[which(fitness==max(fitness)),]
-          if(!is.null(nrow(neighMaxFitness))){ # With the fewest number of variables
-            lengths <- apply(neighMaxFitness,1,function(x){sum(x)})
-            pos <- which(lengths==min(lengths))
-            if(length(pos)==1){
-              neighMaxFitness <- neighMaxFitness[pos,]
-            }else{
-              neighMaxFitness <- neighMaxFitness[sample(pos,1),]
-            }
-          }
-          
-          # Check the fitness
-          if(maxFitness < bestFitness){ # If it's worse, end
-            end <- "yes"
-          }else if(maxFitness == bestFitness){ # If they're the same, the one with the least features
-            featuresOld <- sum(bestFeatures)
-            featuresNew <- sum(neighMaxFitness)
-            
-            if(featuresOld<=featuresNew){
-              end <- "yes"
-            }else{
-              bestFitness <- maxFitness
-              bestFeatures <- neighMaxFitness
-              
-              # Check with the best global
-              if(bestFitness>bestGlobalFitness){
-                bestGlobalFitness <- bestFitness
-                bestGlobalFeatures <- bestFeatures
-              }else if(bestFitness==bestGlobalFitness){
-                featuresOld <- sum(bestGlobalFeatures)
-                featuresNew <- sum(bestFeatures)
-                
-                if(featuresNew<featuresOld){
-                  bestGlobalFitness <- bestFitness
-                  bestGlobalFeatures <- bestFeatures               
-                }
-              }
-              
-              end <- "no"
-            }
-            
-          }else{ # If it's better, it's continued
-            bestFitness <- maxFitness
-            bestFeatures <- neighMaxFitness
-            
-            # Check with the best global
-            if(bestFitness>bestGlobalFitness){
-              bestGlobalFitness <- bestFitness
-              bestGlobalFeatures <- bestFeatures
-            }else if(bestFitness==bestGlobalFitness){
-              featuresOld <- sum(bestGlobalFeatures)
-              featuresNew <- sum(bestFeatures)
-              
-              if(featuresNew<featuresOld){
-                bestGlobalFitness <- bestFitness
-                bestGlobalFeatures <- bestFeatures               
-              }
-            }
-            
-            end <- "no"
-          }
-          
-          if(verbose==TRUE){
-            cat(paste("HC | Vector = ",paste(neighMaxFitness,collapse="")," | Fitness = ",round(maxFitness,7)," | End? = ",end,"\n"))
-          }
-          
-          # Save the iteration results
-          if(iter==1){
-            if(end=="no"){
-              res$trace[[j]] <- matrix(rep(NA,ncol), ncol=ncol, dimnames = list(c(),c(c("iter"), paste0("x", 1:(length(start))), c("fitness"))))
-              names(res$trace)[j] <- paste("Repetition",j,sep="")
-              res$trace[[j]][iter,] <- c(iter, neighMaxFitness, maxFitness)            
-            }
+        neigh <- neighbors[best, ]
+
+        # Move to the neighbor if it is better, or equal with fewer features; otherwise the search ends
+        move <- isBetter(neighFitness, bestFitness, max) || (neighFitness == bestFitness && sum(neigh) < sum(bestFeatures))
+        if(move){
+          bestFitness <- neighFitness
+          bestFeatures <- neigh
+          updateGlobal(bestFeatures, bestFitness)
+        }
+        end <- if(move) "no" else "yes"
+        if(verbose == TRUE){
+          message(paste("HC | Vector = ", paste(neigh, collapse = ""), " | Fitness = ", round(neighFitness, 7), " | End? = ", end))
+        }
+
+        # Save the trace of the moves
+        if(move){
+          row <- c(iter, neigh, neighFitness)
+          if(iter == 1){
+            res$trace[[j]] <- matrix(row, ncol = length(traceNames), dimnames = list(c(), traceNames))
+            names(res$trace)[j] <- paste("Repetition", j, sep = "")
           }else{
-            if(end=="no"){
-              res$trace[[j]] <- rbind(res$trace[[j]], c(iter, neighMaxFitness, maxFitness))    
-            }
-          }
-          iter <- iter + 1
-          
-          if(end=="yes"){
-            break
-          }
-        }else{
-          # Get the best fitness
-          minFitness <- min(fitness)
-          neighMinFitness <- neighbors[which(fitness==min(fitness)),]
-          if(!is.null(nrow(neighMinFitness))){ # With the fewest number of variables
-            lengths <- apply(neighMinFitness,1,function(x){sum(x)})
-            pos <- which(lengths==min(lengths))
-            if(length(pos)==1){
-              neighMinFitness <- neighMinFitness[pos,]
-            }else{
-              neighMinFitness <- neighMinFitness[sample(pos,1),]
-            }
-          }
-          
-          # Check the fitness
-          if(minFitness > bestFitness){ # If it's worse, end
-            end <- "yes"
-          }else if(minFitness == bestFitness){ # If they're the same, the one with the least features
-            featuresOld <- sum(bestFeatures)
-            featuresNew <- sum(neighMinFitness)
-            
-            if(featuresOld<=featuresNew){
-              end <- "yes"
-            }else{
-              bestFitness <- minFitness
-              bestFeatures <- neighMinFitness
-              
-              # Check with the best global
-              if(bestFitness<bestGlobalFitness){
-                bestGlobalFitness <- bestFitness
-                bestGlobalFeatures <- bestFeatures
-              }else if(bestFitness==bestGlobalFitness){
-                featuresOld <- sum(bestGlobalFeatures)
-                featuresNew <- sum(bestFeatures)
-                
-                if(featuresNew<featuresOld){
-                  bestGlobalFitness <- bestFitness
-                  bestGlobalFeatures <- bestFeatures               
-                }
-              }
-              
-              end <- "no"
-            }
-            
-          }else{ # If it's better, it's continued
-            bestFitness <- minFitness
-            bestFeatures <- neighMinFitness
-            
-            # Check with the best global
-            if(bestFitness<bestGlobalFitness){
-              bestGlobalFitness <- bestFitness
-              bestGlobalFeatures <- bestFeatures
-            }else if(bestFitness==bestGlobalFitness){
-              featuresOld <- sum(bestGlobalFeatures)
-              featuresNew <- sum(bestFeatures)
-              
-              if(featuresNew<featuresOld){
-                bestGlobalFitness <- bestFitness
-                bestGlobalFeatures <- bestFeatures               
-              }
-            }
-            
-            end <- "no"
-          }
-          
-          if(verbose==TRUE){
-            cat(paste("HC | Vector = ",paste(neighMinFitness,collapse="")," | Fitness = ",round(minFitness,7)," | End? = ",end,"\n"))
-          }
-          
-          # Save the iteration results
-          if(iter==1){
-            if(end=="no"){
-              res$trace[[j]] <- matrix(rep(NA,ncol), ncol=ncol, dimnames = list(c(),c(c("iter"), paste0("x", 1:(length(start))), c("fitness"))))
-              names(res$trace)[j] <- paste("Repetition",j,sep="")
-              res$trace[[j]][iter,] <- c(iter, neighMinFitness, minFitness)            
-            }
-          }else{
-            if(end=="no"){
-              res$trace[[j]] <- rbind(res$trace[[j]], c(iter, neighMinFitness, minFitness))     
-            }
-          }
-          iter <- iter + 1
-          
-          if(end=="yes"){
-            break
+            res$trace[[j]] <- rbind(res$trace[[j]], row, deparse.level = 0)
           }
         }
-        
+        iter <- iter + 1
+        if(!move) break
       }
     }
-    
-    
-    
-    res[[1]] <- bestGlobalFeatures  
-    res[[2]] <- bestGlobalFitness
-    
-    res[[1]] <- matrix(res[[1]], ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    
+    res$bestFeatures <- matrix(bestGlobalFeatures, ncol = nFeatures, byrow = FALSE, dimnames = list(c(), features))
+    res$bestFitness <- bestGlobalFitness
     res
   }
   attr(hillClimbingSearch,'shortName') <- "hc"
@@ -440,504 +201,225 @@ hillClimbing <- function(start=NULL, nneigh=NULL, repeats=1, verbose=FALSE){
 #' ts_search(iris, 'Species', filter_evaluator)
 #' }
 tabu <- function(start=NULL, numNeigh=NULL, tamTabuList=5, iter=100, iterNoImprovement=NULL, intensification=NULL, iterIntensification=50, interPercentaje=75, tamIntermediateMemory=5, diversification=NULL, iterDiversification=50, forgetTabuList=TRUE, verbose=FALSE){
-  
+
   tabuSearch <- function(data, class, featureSetEval){
-    
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    
+
+    assertSetMeasure(featureSetEval)
+
+    features <- featureNames(data, class)
+    nFeatures <- length(features)
+
     # Check parameters
     if(is.null(numNeigh)){
-      numNeigh <- length(data)-1
-    }else{
-      if((numNeigh < 1) || (numNeigh>(length(data)-1))) stop('The number of neighbors to consider must be a number between 1 and the total number of features')
+      numNeigh <- nFeatures
+    }else if(numNeigh < 1 || numNeigh > nFeatures){
+      stop('The number of neighbors to consider must be a number between 1 and the total number of features')
     }
-    
+    if(tamTabuList < 1) stop('The size of the taboo list must be at least 1')
     if(tamTabuList >= ncol(data)*ncol(data)) stop('The size of the taboo list cannot be equal to or greater than the number of possible moves')
-    
-    # Extract and eliminate the class to have only the features in the variable 'features' 
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
-    
+
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
+    max <- isMaximize(featureSetEval, data, class)
+
+    evaluate <- function(subset) featureSetEval(data, class, features[which(subset == 1)])
+    # A subset is better if it has a better value, or the same value with fewer features
+    improves <- function(subset, fitness, refSubset, refFitness){
+      isBetter(fitness, refFitness, max) || (fitness == refFitness && sum(subset) < sum(refSubset))
     }
-    
-    ## FUNCTIONS
-    
-    generateFeasibleNeighbors <- function(actualPosition, tabuList, featuresExcluded){
-      
-      # Generates all the neighbors of the current point
-      allNeighbors <- matrix(rep(NA,length(features)*length(features)), ncol=length(features), nrow=length(features), dimnames=list(paste0("Neighbor", 1:length(features), sep=""), features))
-      for(j in 1:length(features)){
-        actualPositionAux <- actualPosition
-        actualPositionAux[j] <- abs(1 - actualPositionAux[j])
-        allNeighbors[j,] <- actualPositionAux
+    key <- function(m) apply(m, 1, paste, collapse = "")
+
+    emptyTabuList <- function(){
+      matrix(NA, nrow = tamTabuList, ncol = nFeatures, dimnames = list(paste0(tamTabuList:1, "IterToLeave"), features))
+    }
+
+    # Neighbors (one feature flipped) that are not empty, do not add an excluded feature and are not in the tabu list
+    feasibleNeighbors <- function(position, tabuList, excluded){
+      neighbors <- matrix(position, nrow = nFeatures, ncol = nFeatures, byrow = TRUE, dimnames = list(paste0("Neighbor", seq_len(nFeatures)), features))
+      diag(neighbors) <- 1 - position
+      feasible <- rowSums(neighbors) > 0
+      if(length(excluded) > 0){
+        feasible <- feasible & rowSums(neighbors[, excluded, drop = FALSE]) == 0
       }
-      
-      # Check if a neighbor is the absence of features
-      notFeasibleNeighbors <- NULL
-      if(length( which(apply(allNeighbors,1, sum)==0) ) != 0 ){ # If all features to zero is a neighborg...
-        notFeasibleNeighbors <- c(notFeasibleNeighbors,which(apply(allNeighbors,1, sum)==0))
+      tabuRows <- tabuList[rowSums(!is.na(tabuList)) > 0, , drop = FALSE]
+      if(nrow(tabuRows) > 0){
+        feasible <- feasible & !(key(neighbors) %in% key(tabuRows))
       }
-      # Check if there are any excluded features in the neighbors
-      if(!is.null(featuresExcluded)){
-        
-        if(length(featuresExcluded)==1){
-          excludedAux <- as.matrix(allNeighbors[,featuresExcluded])
-        }else{
-          excludedAux <- allNeighbors[,featuresExcluded]
+      neighbors[feasible, , drop = FALSE]
+    }
+
+    # The newest position enters the tabu list and the oldest one leaves it
+    refreshTabuList <- function(tabuList, position){
+      if(tamTabuList > 1){
+        tabuList[2:tamTabuList, ] <- tabuList[1:(tamTabuList - 1), ]
+      }
+      tabuList[1, ] <- position
+      tabuList
+    }
+
+    # The intermediate memory keeps the best distinct solutions found (one per row, with their fitness in the last column)
+    addToMemory <- function(memory, position, fitness){
+      filled <- !is.na(memory[, 1])
+      if(key(matrix(position, nrow = 1)) %in% key(memory[filled, seq_len(nFeatures), drop = FALSE])){
+        return(memory)
+      }
+      if(all(filled)){
+        memoryFitness <- memory[, nFeatures + 1]
+        worst <- if(max) min(memoryFitness) else max(memoryFitness)
+        if(isBetter(fitness, worst, max)){
+          memory[which(memoryFitness == worst)[1], ] <- c(position, fitness)
         }
-        notFeasibleNeighbors <- c(notFeasibleNeighbors, which( apply(excludedAux,1,function(x){return(1%in%x)}) ==TRUE ) )
-      }
-      
-      # Check if any of the neighbors are on the taboo list
-      for(j in 1:nrow(tabuList)){
-        
-        # If the tabu list value is not empty
-        if( all( is.na(tabuList[j,1:length(features)]) ) == FALSE ){
-          
-          # Check if the item in the list is a neighbor
-          isIn <- t(apply(allNeighbors,1,function(x){tabuList[j,]==x}))
-          neighbor <- which(apply(isIn,1,function(x){all(x)})==TRUE)
-          notFeasibleNeighbors <- c(notFeasibleNeighbors,neighbor)
-          
-        }
-        
-      }
-      
-      # Get the visitable nodes
-      feasiblesNeighbors <- which(!(1:length(features)%in%notFeasibleNeighbors)==TRUE)
-      
-      if(length(feasiblesNeighbors)==0){
-        res <- NULL
       }else{
-        if(length(feasiblesNeighbors)==1){
-          res <- matrix(allNeighbors[feasiblesNeighbors,], ncol=length(features), dimnames=list(NULL,features))
-        }else{
-          res <- allNeighbors[feasiblesNeighbors,]        
-        }
-        
+        memory[which(!filled)[1], ] <- c(position, fitness)
       }
-      
-      return(res)
+      memory
     }
-    
-    refreshTabuList <- function(tabuList, actualPosition){
-      
-      # Moves an iteration existing nodes
-      for(i in (nrow(tabuList)-1):1){
-        tabuList[i+1,] <- tabuList[i,]
+
+    # State shared by every stage
+    tabuList <- emptyTabuList()
+    longMemory <- matrix(0, nrow = 1, ncol = nFeatures, dimnames = list(NULL, features)) # Times each feature has been selected
+    visited <- 0 # Number of positions added to the long memory
+    intermediateMemory <- matrix(NA, nrow = tamIntermediateMemory, ncol = nFeatures + 1, dimnames = list(NULL, c(features, "Fitness")))
+
+    # One stage of tabu search from a position; excluded features are never added
+    runStage <- function(position, iterations, excluded){
+      fitness <- evaluate(position)
+      bestFeatures <- position
+      bestFitness <- fitness
+
+      trackPosition <- function(position, fitness){
+        longMemory <<- longMemory + position
+        visited <<- visited + 1
+        intermediateMemory <<- addToMemory(intermediateMemory, position, fitness)
+        tabuList <<- refreshTabuList(tabuList, position)
       }
-      # Add new node
-      tabuList[1,] <- c(actualPosition)
-      
-      return(tabuList)
-    }
-    
-    tabuSearch <- function(tabuList, actualPosition, iter, longMemory, intermediateMemory, featuresExcluded){
-      
-      # Initializate the best set of features and the best fitness
-      bestFeatures <- actualPosition
-      bestFitness <- featureSetEval(data, class, features[which(actualPosition==1)])
-      
-      # Initialize the long memory
-      longMemory <- longMemory + actualPosition
-      # Initialize the intermediate memory    
-      intermediateMemory[1,] <- c(bestFeatures,bestFitness)
-      
+      trackPosition(position, fitness)
       if(verbose){
-        cat(paste("TS | InitialVector = ", paste(bestFeatures,collapse="")," | InitialFitness = ",round(bestFitness,7), "\n"))
+        message(paste("TS | InitialVector = ", paste(position, collapse = ""), " | InitialFitness = ", round(fitness, 7)))
       }
-      
-      # Initialize the list with results
-      res <- list(NULL)
-      res[[1]] <- NA
-      res[[2]] <- NA
-      res[[3]] <- list(NULL)
-      res[[4]] <- list(NULL)
-      names(res) <- c("bestFeatures","bestFitness", "bestNeighbor","tabuList") 
-      
-      # Refresh tabu list
-      tabuList <- refreshTabuList(tabuList, actualPosition)
-      
-      # Save the neighbor and the tabu list
-      res[[3]][[1]] <- matrix(c(actualPosition,bestFitness), ncol=length(features)+1, dimnames=list("neighborInitial",c(features,"Fitness")))
-      res[[4]][[1]] <- tabuList
-      names(res$bestNeighbor)[[1]] <- "IterInitial"
-      names(res$tabuList)[[1]] <- "IterInitial"
-      
-      # Initializes the counter of the number of iterations without improvement
-      count <- 0
-      
-      
-      
-      # Iterations of Tabu Search
-      for(i in 1:iter){
-        
-        # Generate feasible neighbors
-        feasibleNeighbors <- generateFeasibleNeighbors(actualPosition, tabuList, featuresExcluded)
-        
-        # Check if there are no feasible neighbors, or there are more than you want to compare
-        if( (length(feasibleNeighbors)/length(features))==0 ){ # If there are no feasible neighbors
+
+      bestNeighbor <- list(IterInitial = matrix(c(position, fitness), nrow = 1, dimnames = list("neighborInitial", c(features, "Fitness"))))
+      tabuLists <- list(IterInitial = tabuList)
+
+      count <- 0 # Iterations without improvement with respect to the previous position
+      for(i in seq_len(iterations)){
+        candidates <- feasibleNeighbors(position, tabuList, excluded)
+        if(nrow(candidates) == 0){
           if(verbose){
-            cat(paste("TS | Iter = ",i," | There are no more feasible movements \n"))
+            message(paste("TS | Iter = ", i, " | There are no more feasible movements"))
           }
           break
-        }else if( (length(feasibleNeighbors)/length(features)) > numNeigh ){ # If there are more feasible neighbors than are checked in each iteration the necessary ones are selected
-          feasibleNeighbors <- feasibleNeighbors[sample(1:(length(feasibleNeighbors)/length(features)), numNeigh, replace=FALSE),]
         }
-        
-        # Evaluate feasible movements
-        moveFitness <- c()
-        for(j in 1:(length(feasibleNeighbors)/length(features))){
-          moveFitness <- c(moveFitness, featureSetEval(data, class, features[which(feasibleNeighbors[j,]==1)]))
+        if(nrow(candidates) > numNeigh){
+          candidates <- candidates[sample(seq_len(nrow(candidates)), numNeigh, replace = FALSE), , drop = FALSE]
         }
-        
-        
-        if(max){ # For maximization
-          
-          # Move
-          actualPosition <- feasibleNeighbors[which(moveFitness==max(moveFitness)),]
-          if(length(which(moveFitness==max(moveFitness)))>1){
-            actualPosition <- actualPosition[sample(1:length(which(moveFitness==max(moveFitness))),1),]
-          }
-          
-          if(max(moveFitness) > bestFitness){ # If the new solution is better
-            bestFeatures <- actualPosition
-            bestFitness <- max(moveFitness)
-            
-            count <- 0
-          }else if(max(moveFitness) == bestFitness){ # The solution with the least features
-            if(sum(bestFeatures)>sum(actualPosition)){
-              bestFeatures <- actualPosition
-              bestFitness <- max(moveFitness)
-            }
-          }
-          
-          # Add to intermedaite memory
-          # Check if the solution is already in the memory
-          isIn <- t(apply(intermediateMemory[,1:length(features)],1,function(x){actualPosition==x}))
-          appears <- which(apply(isIn,1,function(x){all(x)})==TRUE)
-          
-          if(length(appears)==0){ # If it's not in the memory...
-            if(all(!is.na(intermediateMemory[,1]))){ # If it is complete, it is checked if the solution deserves to enter
-              if(max(moveFitness) > min(intermediateMemory[,ncol(intermediateMemory)])){
-                pos <- which( intermediateMemory[,ncol(intermediateMemory)] == min(intermediateMemory[,ncol(intermediateMemory)]) )[1]
-                intermediateMemory[pos,] <- c(actualPosition,max(moveFitness))              
-              }
-            }else{ # It is placed in the first free site
-              intermediateMemory[which(is.na(intermediateMemory[,1])==TRUE)[1],] <- c(actualPosition,max(moveFitness))
-            }          
-          }
-        }else{ # For minimization
-          
-          # Move
-          actualPosition <- feasibleNeighbors[which(moveFitness==min(moveFitness)),]
-          if(length(which(moveFitness==min(moveFitness)))>1){
-            actualPosition <- actualPosition[sample(1:length(which(moveFitness==min(moveFitness))),1),]
-          }
-          
-          if(min(moveFitness) < bestFitness){ # If the new solution is better
-            bestFeatures <- actualPosition
-            bestFitness <- min(moveFitness)
-            
-            count <- 0
-          }else if(min(moveFitness) == bestFitness){ # The solution with the least features
-            if(sum(bestFeatures)>sum(actualPosition)){
-              bestFeatures <- actualPosition
-              bestFitness <- min(moveFitness)
-            }
-          } 
-          
-          # Add to intermedaite memory
-          # Check if the solution is already in the memory
-          isIn <- t(apply(intermediateMemory[,1:length(features)],1,function(x){actualPosition==x}))
-          appears <- which(apply(isIn,1,function(x){all(x)})==TRUE)
-          
-          if(length(appears)==0){ # If it's not in the memory...
-            # Check add to intermedaite memory
-            if(all(!is.na(intermediateMemory[,1]))){ # If it is complete, it is checked if the solution deserves to enter
-              if(min(moveFitness) < max(intermediateMemory[,ncol(intermediateMemory)])){
-                pos <- which( intermediateMemory[,ncol(intermediateMemory)] == max(intermediateMemory[,ncol(intermediateMemory)]) )[1]
-                intermediateMemory[pos,] <- c(actualPosition,min(moveFitness))
-              }
-            }else{ # It is placed in the first free site
-              intermediateMemory[which(is.na(intermediateMemory[,1])==TRUE)[1],] <- c(actualPosition,min(moveFitness))
-            }        
-          }
-          
+
+        # Move to the best neighbor (at random if several neighbors tie)
+        moveFitness <- vapply(seq_len(nrow(candidates)), function(j) evaluate(candidates[j, ]), numeric(1))
+        bestMove <- if(max) max(moveFitness) else min(moveFitness)
+        bestMoves <- which(moveFitness == bestMove)
+        if(length(bestMoves) > 1){
+          bestMoves <- bestMoves[sample(seq_along(bestMoves), 1)]
         }
-        
-        # Actualize the longMemory
-        longMemory <- longMemory + actualPosition
-        
-        # Refresh tabu list
-        tabuList <- refreshTabuList(tabuList, actualPosition)
-        
-        
-        # Save the neighbor and the tabu list
-        if(max){
-          res[[3]][[i+1]] <- matrix(c(actualPosition,max(moveFitness)), ncol=length(features)+1, dimnames=list("bestNeighbor",c(features,"Fitness")))
-        }else{
-          res[[3]][[i+1]] <- matrix(c(actualPosition,min(moveFitness)), ncol=length(features)+1, dimnames=list("bestNeighbor",c(features,"Fitness")))
+        previousFitness <- fitness
+        position <- candidates[bestMoves, ]
+        fitness <- bestMove
+
+        if(improves(position, fitness, bestFeatures, bestFitness)){
+          bestFeatures <- position
+          bestFitness <- fitness
         }
-        res[[4]][[i+1]] <- tabuList
-        names(res$bestNeighbor)[[i+1]] <- paste("Iter",i,sep="")
-        names(res$tabuList)[[i+1]] <- paste("Iter",i,sep="")
-        
-        
+        trackPosition(position, fitness)
+
+        bestNeighbor[[paste0("Iter", i)]] <- matrix(c(position, fitness), nrow = 1, dimnames = list("bestNeighbor", c(features, "Fitness")))
+        tabuLists[[paste0("Iter", i)]] <- tabuList
+
         if(verbose){
-          if(max){
-            cat(paste("TS | Iter = ",i, " | Vector = ", paste(actualPosition,collapse="")," | Fitness = ",round(max(moveFitness),7), "| BestFitness = ",round(bestFitness,7), "\n"))
-          }else{
-            cat(paste("TS | Iter = ",i, " | Vector = ", paste(actualPosition,collapse="")," | Fitness = ",round(min(moveFitness),7), "| BestFitness = ",round(bestFitness,7), "\n"))
-          }
+          message(paste("TS | Iter = ", i, " | Vector = ", paste(position, collapse = ""), " | Fitness = ", round(fitness, 7), "| BestFitness = ", round(bestFitness, 7)))
         }
-        
-        
-        # Actualize the counter
-        if(max){ # For maximization
-          if(max(moveFitness) <= res[[3]][[i]][length(features)+1]){
-            count <- count + 1
-          }else{
-            count <- 0
+
+        count <- if(isBetter(fitness, previousFitness, max)) 0 else count + 1
+        if(!is.null(iterNoImprovement) && count == iterNoImprovement){
+          if(verbose){
+            message(paste("TS | Iter = ", i, " | Maximum number of iterations without improvement achieved"))
           }
-        }else{ # For minimization
-          if(min(moveFitness) <= res[[3]][[i]][length(features)+1]){
-            count <- count + 1
-          }else{
-            count <- 0
-          }
-        }
-        
-        
-        # Check the counter
-        if(!is.null(iterNoImprovement)){
-          if(count==iterNoImprovement){
-            if(verbose){cat(paste("TS | Iter = ",i," | Maximum number of iterations without improvement achieved \n"))}
-            break
-          }
-        }
-        
-      }
-      
-      res[[1]] <- bestFeatures
-      res[[2]] <- bestFitness
-      
-      return(list(res,tabuList,longMemory,intermediateMemory))
-    }
-    
-    generateFromlongMemory <- function(longMemory, totalIter){
-      res <- rep(0,length(features))
-      
-      repeat{
-        
-        for(i in 1:length(res)){
-          prob <- 1-(longMemory[i]/totalIter)
-          random <- runif(1, min = 0, max = 1)
-          if(random<=prob){
-            res[i] <- 1
-          }
-        }
-        
-        if(sum(res!=0)){
           break
-        } 
-        
+        }
       }
-      
-      return(res)
-    } 
-    
-    ## PARAMETERS INITIALIZATION
-    
-    # Generate a random start point
+
+      list(bestFeatures = bestFeatures, bestFitness = bestFitness, trace = list(bestNeighbor = bestNeighbor, tabuList = tabuLists))
+    }
+
+    # Starting point of an intensification stage: a good solution of the intermediate memory without the less frequent features
+    intensificationStart <- function(){
+      memory <- intermediateMemory[!is.na(intermediateMemory[, 1]), seq_len(nFeatures), drop = FALSE]
+      numFeatures <- max(1, round(nFeatures * interPercentaje / 100))
+      frequency <- colSums(memory)
+      excluded <- order(frequency, decreasing = TRUE)[-seq_len(numFeatures)]
+      candidates <- which(rowSums(memory[, excluded, drop = FALSE]) == 0)
+      if(length(candidates) > 1){
+        candidates <- candidates[sample(seq_along(candidates), 1)]
+      }
+      if(length(candidates) == 1){
+        position <- memory[candidates, ]
+      }else{ # All the features that are not excluded
+        position <- as.numeric(!(seq_len(nFeatures) %in% excluded))
+      }
+      list(position = position, excluded = excluded)
+    }
+
+    # Starting point of a diversification stage: features seldom selected so far are more likely
+    diversificationStart <- function(){
+      prob <- 1 - longMemory / visited
+      repeat{
+        position <- as.numeric(runif(nFeatures) <= prob)
+        if(any(position != 0)) return(position)
+      }
+    }
+
+    # Random start point (not empty)
     if(is.null(start)){
       repeat{
-        random <- sample(0:1, length(features), replace = TRUE)     
-        if(sum(random!=0)){
-          start <- random
-          break
-        }      
-      } 
+        start <- sample(0:1, nFeatures, replace = TRUE)
+        if(any(start != 0)) break
+      }
     }
-    actualPosition <- start
-    
-    # Initialize the tabu list
-    tabuList <- matrix(rep(NA,length(features)*tamTabuList), ncol=length(features), nrow=tamTabuList, dimnames=list(paste0(tamTabuList:1, "IterToLeave", sep=""),features))
-    
-    # Initialize the features frecuency (Long-Term memory)
-    longMemory <- matrix(rep(0,length(features)), ncol=length(features), nrow=1, dimnames=list(NULL, features))
-    # Initializate the best solutions (Intermediate memory)
-    intermediateMemory <- matrix(rep(NA,(length(features)+1)*tamIntermediateMemory), ncol=length(features)+1, dimnames=list(NULL,c(features,"Fitness")))
-    
-    # Initialize the list with results
-    res <- list(NULL)
-    res[[1]] <- NA
-    res[[2]] <- NA
-    res[[3]] <- list(NULL)
-    names(res) <- c("bestFeatures","bestFitness", "basicStage") 
-    
-    
-    
+
     ## BASIC TABU SEARCH
-    resBasic <- tabuSearch(tabuList, actualPosition, iter, longMemory, intermediateMemory, NULL)
-    
-    tabuList <- resBasic[[2]]
-    longMemory <- resBasic[[3]]
-    intermediateMemory <- resBasic[[4]]
-    resBasic <- resBasic[[1]]  
-    
-    
-    res[[1]] <- resBasic[[1]]
-    res[[2]] <- resBasic[[2]]  
-    res[[3]][[1]] <- resBasic[[3]]
-    names(res$basicStage)[[1]] <- "bestNeighbor"
-    res[[3]][[2]] <- resBasic[[4]]
-    names(res$basicStage)[[2]] <- "tabuList"
-    
+    basic <- runStage(start, iter, NULL)
+    res <- list(bestFeatures = basic$bestFeatures, bestFitness = basic$bestFitness, basicStage = basic$trace)
+
+    runExtraStage <- function(name, position, iterations, excluded){
+      if(verbose){
+        message(paste("TS |", name))
+      }
+      if(forgetTabuList){
+        tabuList <<- emptyTabuList()
+      }
+      stage <- runStage(position, iterations, excluded)
+      if(improves(stage$bestFeatures, stage$bestFitness, res$bestFeatures, res$bestFitness)){
+        res$bestFeatures <<- stage$bestFeatures
+        res$bestFitness <<- stage$bestFitness
+      }
+      stage$trace
+    }
+
     ## INTENSIFICATION STAGE
-    if(!is.null(intensification)){
-      for(i in 1:intensification){
-        if(verbose){
-          cat(paste("TS | Intensification stage ",i,"\n"))        
-        }
-        if(forgetTabuList){
-          tabuList <- matrix(rep(NA,length(features)*tamTabuList), ncol=length(features), nrow=tamTabuList, dimnames=list(paste0(tamTabuList:1, "IterToLeave", sep=""),features))
-        }
-        
-        # Calculates the number of features to take into account
-        numFeatures <- round((length(features)*interPercentaje)/100,0)
-        frequency <- apply(intermediateMemory[,1:length(features)],2,sum)
-        excluded <- order(frequency, decreasing=TRUE)[(numFeatures+1):length(features)]
-        # Choose a solution without the excluded features (if it posible)
-        if(length(excluded)==1){
-          excludedAux <- as.matrix(intermediateMemory[,excluded])
-        }else{
-          excludedAux <- intermediateMemory[,excluded]
-        }
-        if( any( apply( excludedAux,1,function(x){return(all(x==0))} ) ) ){
-          # The solution without the excluded features
-          solutions <- which(apply( excludedAux,1,function(x){return(all(x==0))} ) == TRUE )
-          if(length(solutions)>1){
-            solutions <- sample(1:length(solutions),1)
-            actualPosition <- intermediateMemory[solutions,1:length(features)]
-          }
-          
-        }else{
-          actualPosition <- rep(0,length(features))
-          actualPosition[(1:length(features))[-excluded]] <- 1  # All features not excluded
-        }
-        
-        resInter <- tabuSearch(tabuList, actualPosition, iterIntensification, longMemory, intermediateMemory, excluded)
-        
-        tabuList <- resInter[[2]]
-        longMemory <- resInter[[3]]
-        intermediateMemory <- resInter[[4]]
-        resInter <- resInter[[1]] 
-        
-        # Check if it's the best
-        if(max){ # For maximization
-          if(resInter[[2]]>res[[2]]){
-            res[[1]] <- resInter[[1]]
-            res[[2]] <- resInter[[2]]
-          }else if(resInter[[2]]==res[[2]]){ # The solution with the least features
-            if(sum(res[[1]])>sum(resInter[[1]])){
-              res[[1]] <- resInter[[1]]
-            }
-          }
-        }else{ # For minimization
-          if(resInter[[2]]<res[[2]]){
-            res[[1]] <- resInter[[1]]
-            res[[2]] <- resInter[[2]]
-          } else if(resInter[[2]]==res[[2]]){ # The solution with the least features
-            if(sum(res[[1]])>sum(resInter[[1]])){
-              res[[1]] <- resInter[[1]]
-            }
-          }       
-        }
-        
-        res[[length(res)+1]] <- list()
-        names(res)[[length(res)]] <- paste("intensificationStage",i,sep="")
-        res[[length(res)]][[1]] <- resInter[[3]]
-        names(res[[length(res)]])[[1]] <- "bestNeighbor"
-        res[[length(res)]][[2]] <- resInter[[4]] 
-        names(res[[length(res)]])[[2]] <- "tabuList"
-      }
+    for(i in seq_len(if(is.null(intensification)) 0 else intensification)){
+      begin <- intensificationStart()
+      res[[paste0("intensificationStage", i)]] <- runExtraStage(paste("Intensification stage", i), begin$position, iterIntensification, begin$excluded)
     }
-    
+
     ## DIVERSIFICATION STAGE
-    if(!is.null(diversification)){
-      for(i in 1:diversification){
-        if(verbose){
-          cat(paste("TS | Diversification stage ",i,"\n"))
-        }
-        if(forgetTabuList){
-          tabuList <- matrix(rep(NA,length(features)*tamTabuList), ncol=length(features), nrow=tamTabuList, dimnames=list(paste0(tamTabuList:1, "IterToLeave", sep=""),features))
-        }
-        
-        # Generates a new solution according to the longMemory of appearance of each feature
-        totalIter <- 0
-        for(j in 3:length(res)){
-          totalIter <- totalIter + length(res[[j]][[1]])
-        }
-        actualPosition <- generateFromlongMemory(longMemory, totalIter)
-        
-        resDiver <- tabuSearch(tabuList, actualPosition, iterDiversification, longMemory, intermediateMemory, NULL)
-        
-        tabuList <- resDiver[[2]]
-        longMemory <- resDiver[[3]]
-        intermediateMemory <- resDiver[[4]]
-        resDiver <- resDiver[[1]] 
-        
-        # Check if it's the best
-        if(max){ # For maximization
-          if(resDiver[[2]]>res[[2]]){
-            res[[1]] <- resDiver[[1]]
-            res[[2]] <- resDiver[[2]]
-          }else if(resDiver[[2]]==res[[2]]){ # The solution with the least features
-            if(sum(res[[1]])>sum(resDiver[[1]])){
-              res[[1]] <- resDiver[[1]]
-            }
-          }
-        }else{ # For minimization
-          if(resDiver[[2]]<res[[2]]){
-            res[[1]] <- resDiver[[1]]
-            res[[2]] <- resDiver[[2]]
-          }else if(resDiver[[2]]==res[[2]]){ # The solution with the least features
-            if(sum(res[[1]])>sum(resDiver[[1]])){
-              res[[1]] <- resDiver[[1]]
-            }
-          }        
-        }
-        
-        res[[length(res)+1]] <- list()
-        names(res)[[length(res)]] <- paste("diversificationStage",i,sep="")
-        res[[length(res)]][[1]] <- resDiver[[3]]
-        names(res[[length(res)]])[[1]] <- "bestNeighbor"
-        res[[length(res)]][[2]] <- resDiver[[4]] 
-        names(res[[length(res)]])[[2]] <- "tabuList"
-      }
+    for(i in seq_len(if(is.null(diversification)) 0 else diversification)){
+      res[[paste0("diversificationStage", i)]] <- runExtraStage(paste("Diversification stage", i), diversificationStart(), iterDiversification, NULL)
     }
-    
-    # Modify the output
-    res[[1]] <- matrix(res[[1]], nrow=1, byrow=FALSE, dimnames=list(c(),features))
-    
-    return(res)
+
+    res$bestFeatures <- matrix(res$bestFeatures, nrow = 1, dimnames = list(c(), features))
+    res
   }
-  
+
   attr(tabuSearch,'shortName') <- "tabu"
   attr(tabuSearch,'name') <- "Tabu Search"
-  
+
   return(tabuSearch)
 }

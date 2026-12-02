@@ -6,7 +6,7 @@
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import dplyr
+#' @importFrom stats var
 #' @export
 #'
 #' @examples
@@ -27,48 +27,30 @@ fscore <- function() {
     if (!length(features)) {
       return(0);
     }
-    
-    feature.classes <- unique(as.data.frame(data[,class,drop = FALSE]))
-    if (nrow(feature.classes) != 2) {
+
+    classes <- data[[class]]
+    class.values <- unique(classes)
+    if (length(class.values) != 2) {
       stop('Data set is required to have only 2 classes');
     }
-    
-    
-    measures <- c()  
-    for (feature in features) {
-      x.mean = mean(data[,feature])
-      
-      x_plus  <- data %>%
-        filter(UQ(as.name(class)) == feature.classes[1,1]) %>%
-        select(all_of(feature)) %>%
-        as.matrix()
-      x_plus.mean = mean(x_plus)
-      x_plus.n = nrow(x_plus)
-      
-      x_minus  <- data %>%
-        filter(UQ(as.name(class)) == feature.classes[2,1]) %>%
-        select(all_of(feature)) %>%
-        as.matrix()
-      x_minus.mean = mean(x_minus)
-      x_minus.n = nrow(x_minus)
-      
-      x_plus.sum = 0
-      for (x in x_plus) {
-        x_plus.sum = x_plus.sum + (x - x_plus.mean)^2
+    positive <- classes == class.values[1]
+    negative <- classes == class.values[2]
+
+    # For each feature: separation between the classes (between-class scatter) / dispersion inside each class
+    measures <- vapply(features, function(feature) {
+      x <- data[[feature]]
+      if (!is.numeric(x)) {
+        stop('The F-score requires numeric features')
       }
-      x_plus.sum = x_plus.sum / (x_plus.n - 1)
-      
-      x_minus.sum = 0
-      for (x in x_minus) {
-        x_minus.sum = x_minus.sum + (x - x_minus.mean)^2
-      }
-      x_minus.sum = x_minus.sum / (x_minus.n - 1)
-      measures[length(measures) + 1] <- ((x_plus.mean - x.mean)^2 + (x_minus.mean - x.mean)^2) / (x_plus.sum + x_minus.sum)
-    }
+      x.mean <- mean(x)
+      x_plus <- x[positive]
+      x_minus <- x[negative]
+      ((mean(x_plus) - x.mean)^2 + (mean(x_minus) - x.mean)^2) / (var(x_plus) + var(x_minus))
+    }, numeric(1))
+
     if (length(features) == 1) {
-      return(measures[1])
+      return(unname(measures))
     }
-    names(measures) <- features
     return(measures)
   }
 

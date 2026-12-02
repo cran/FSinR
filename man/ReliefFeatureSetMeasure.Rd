@@ -33,6 +33,3 @@ RFSM_evaluator(iris,'Species',c('Sepal.Length','Sepal.Width','Petal.Length','Pet
 \references{
 \insertAllCited{}
 }
-\author{
-Alfonso Jiménez-Vílchez
-}

@@ -1,6 +1,4 @@
 # Metaheuristics
-capture.output(library(GA))
-
 #' @author Francisco Aragón Royón
 #' @title Genetic Algorithm
 #' @description Generates a search function based on a genetic algorithm. This function is called internally within the \code{\link{searchAlgorithm}} function. The geneticAlgorithm method \insertCite{yang1998feature}{FSinR} starts with an initial population of solutions and at each step applies a series of operators to the individuals in order to obtain new and better population of individuals. These operators are selection, crossing and mutation methods. This method uses the GA package implementation \insertCite{GAPkg1}{FSinR} \insertCite{GAPkg2}{FSinR}.
@@ -40,24 +38,12 @@ geneticAlgorithm <- function(popSize=20, pcrossover = 0.8, pmutation = 0.1, maxi
 
   geneticAlgorithmSearch <- function(data, class, featureSetEval){
     
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
+    assertSetMeasure(featureSetEval)
     # Extract and eliminate the class to have only the features in the variable 'features' 
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
+    features <- featureNames(data, class)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
+    max <- isMaximize(featureSetEval, data, class)
     
     # Fitness function
     fitness <- function(ind, data, class){
@@ -65,11 +51,7 @@ geneticAlgorithm <- function(popSize=20, pcrossover = 0.8, pmutation = 0.1, maxi
       feat <- features[which(ind==1)]
       
       if(length(feat)==0){ # No features implies bad solution
-        if(max){ # Classification
-          value <- 0
-        }else{ # Regression
-          value <- -Inf
-        }
+        value <- -Inf
       }else{ # Evaluation
         if(max){ # Classification -> Maximize
           value <- featureSetEval(data, class, feat)  
@@ -83,35 +65,15 @@ geneticAlgorithm <- function(popSize=20, pcrossover = 0.8, pmutation = 0.1, maxi
     }
     
     # Genetic Algorithm
-    if(!verbose){
-      capture.output(GA <- GA::ga(type = "binary", fitness = fitness, data=data, class=class, nBits = length(features), 
-                                  popSize = popSize, 
-                                  pcrossover =pcrossover, 
-                                  pmutation = pmutation, 
-                                  maxiter = maxiter,
-                                  run = run)
-      )
-    }else{
-      if(max){
-        GA <- GA::ga(type = "binary", fitness = fitness, data=data, class=class, nBits = length(features), 
-                     popSize = popSize, 
-                     pcrossover =pcrossover, 
-                     pmutation = pmutation, 
-                     maxiter = maxiter,
-                     run = run)     
-      }else{
-        capture.output(GA <- GA::ga(type = "binary", fitness = fitness, data=data, class=class, nBits = length(features), 
-                                    popSize = popSize, 
-                                    pcrossover =pcrossover, 
-                                    pmutation = pmutation, 
-                                    maxiter = maxiter,
-                                    run = run)
-        )  
-      }
-      
-    }
-    
-    # List with results
+    GA <- GA::ga(type = "binary", fitness = fitness, data = data, class = class, nBits = length(features),
+                 popSize = popSize,
+                 pcrossover = pcrossover,
+                 pmutation = pmutation,
+                 maxiter = maxiter,
+                 run = run,
+                 # gaMonitor prints with cat(); send its lines as messages like the other algorithms
+                 monitor = if (verbose) function(object, ...) message(paste(capture.output(GA::gaMonitor(object, ...)), collapse = "\n")) else FALSE)
+
     res <- list(NULL)
     res[[1]] <- GA@solution
     colnames(res[[1]]) <- features
@@ -176,13 +138,11 @@ simulatedAnnealing <- function(start=NULL, temperature=1, temperature_min=0.01, 
   
   simulatedAnnealingSearch <- function(data, class, featureSetEval) {
     
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
+    assertSetMeasure(featureSetEval)
         
     generateRandomNeighbor <- function(subset){
       repeat{
-        pos <- sample(1:length(subset), 1)
+        pos <- sample(seq_along(subset), 1)
         if(!all(subset[-pos]==0)){
           break
         }
@@ -204,8 +164,8 @@ simulatedAnnealing <- function(start=NULL, temperature=1, temperature_min=0.01, 
     if(t_min < 0) stop('Minimum temperature less than 0')
     if(t_min > temperature) stop('Minimum temperature greater than temperature')
     alpha <- reduction
-    if(t_min < 0) stop('Temperature descent less than 0')
-    if(innerIter < 0) stop('InnerIter less than 0')
+    if(alpha <= 0 || alpha >= 1) stop('The temperature reduction should be between 0 and 1 (exclusive)')
+    if(innerIter < 1) stop('The number of inner iterations should be at least 1')
     
     # If the initial feature set is not passed, it is generated randomly
     if(is.null(start)){
@@ -222,23 +182,13 @@ simulatedAnnealing <- function(start=NULL, temperature=1, temperature_min=0.01, 
     }
     
     # The data should be a data.frame
-    data <- data.frame(data)
+    data <- as.data.frame(data)
     
     # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
+    features <- featureNames(data, class)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
+    max <- isMaximize(featureSetEval, data, class)
     
     # List with results
     res <- list(NULL)
@@ -256,25 +206,14 @@ simulatedAnnealing <- function(start=NULL, temperature=1, temperature_min=0.01, 
     names(res) <- c("bestFeatures","bestFitness","initialVector","initialEnergy","traceOutter","traceInner") 
     
     # 
-    if(all(start==0)){
-      repeat{
-        start <- sample(0:1,ncol(data)-1,replace=TRUE)
-        if(!all(start==0)){
-          old_subset <- start
-          res[[3]] <- start  
-          break
-        }
-      }
-    }else{
-      old_subset <- start
-    }
+    old_subset <- start
     old_cost <- featureSetEval(data, class, features[which(old_subset==1)])
     res$initialEnergy <- old_cost
     best.set <- old_subset
     best.value <- old_cost
     
     if(verbose){
-      cat(paste("SA | InitialVector = ",paste(old_subset,collapse="")," | Energy = ",round(old_cost,7),"\n"))
+      message(paste("SA | InitialVector = ",paste(old_subset,collapse="")," | Energy = ",round(old_cost,7)))
     }
     
     # Number of outer iterations
@@ -357,7 +296,7 @@ simulatedAnnealing <- function(start=NULL, temperature=1, temperature_min=0.01, 
       }
       
       if(verbose){
-        cat(paste("SA | iter = ",o," | Temp = ",round(t,4)," | Vector = ",paste(old_subset,collapse="")," | Energy = ",round(old_cost,7),"\n"))
+        message(paste("SA | iter = ",o," | Temp = ",round(t,4)," | Vector = ",paste(old_subset,collapse="")," | Energy = ",round(old_cost,7)))
       }
       
       # Updates the temperature
@@ -416,33 +355,34 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
 
   whaleOptimizationSearch <- function(data, class, featureSetEval) {
     
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
+    assertSetMeasure(featureSetEval)
     
     # Check parameters
     if(population <= 1) stop('The population should be at least 2')
-    if(population < 1) stop('The number of iterations should be at least 1')
+    if(iter < 1) stop('The number of iterations should be at least 1')
     
     # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
+    features <- featureNames(data, class)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
+    max <- isMaximize(featureSetEval, data, class)
+
+    # Position of the best whale: the one with the best fitness, then the one with the fewest features, then a random one
+    bestWhale <- function(whales, fitness) {
+      pos <- which(fitness == (if (max) max(fitness) else min(fitness)))
+      if (length(pos) > 1) {
+        numFeatures <- rowSums(whales[pos, , drop = FALSE])
+        pos <- pos[numFeatures == min(numFeatures)]
+        if (length(pos) > 1) {
+          pos <- sample(pos, size = 1)
+        }
+      }
+      pos
     }
     
     # Generate and initializate the population of whales
     whales <- matrix(NA, nrow=population, ncol=length(features),dimnames=list(paste0("Whale", 1:population),features))
-    for(i in 1:nrow(whales)){
+    for(i in seq_len(nrow(whales))){
       repeat{
         random <- sample(0:1, length(features), replace = TRUE)     
         if(sum(random!=0)){
@@ -454,35 +394,15 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
     
     # Calculate the fitness of each search agents (the fitness of each whale)
     whalesFitness <- rep(NA, population)
-    for(i in 1:nrow(whales)){
+    for(i in seq_len(nrow(whales))){
       whalesFitness[i] <- featureSetEval(data, class, features[which(whales[i,]==1)])
     }  
     
     # Best search agent (best whale's fitness)
-    if(max){
-      posBestSearchAgent <- which(whalesFitness==max(whalesFitness))
-      if(length(posBestSearchAgent)>1){ # If there's more than one...
-        aux <- apply(whales[posBestSearchAgent,], 1, sum) # The one with the fewest number of features
-        posBestSearchAgent <- posBestSearchAgent[which(aux==min(aux))]
-        if(length(posBestSearchAgent)>1){ # If there's more than one...
-          posBestSearchAgent <- sample(posBestSearchAgent, size=1) # Randomly
-        }
-      }
-      bestSearchAgent <- whales[posBestSearchAgent,]
-      bestFitness <- max(whalesFitness)    
-    }else{
-      posBestSearchAgent <- which(whalesFitness==min(whalesFitness))
-      if(length(posBestSearchAgent)>1){ # If there's more than one...
-        aux <- apply(whales[posBestSearchAgent,], 1, sum) # The one with the fewest number of features
-        posBestSearchAgent <- posBestSearchAgent[which(aux==min(aux))]
-        if(length(posBestSearchAgent)>1){ # If there's more than one...
-          posBestSearchAgent <- sample(posBestSearchAgent, size=1) # Randomly
-        }
-      }
-      bestSearchAgent <- whales[posBestSearchAgent,]
-      bestFitness <- min(whalesFitness)     
-    }
-    
+    posBestSearchAgent <- bestWhale(whales, whalesFitness)
+    bestSearchAgent <- whales[posBestSearchAgent,]
+    bestFitness <- whalesFitness[posBestSearchAgent]
+
     # List with results
     res <- list(NULL)
     res[[1]] <- NA
@@ -493,7 +413,7 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
     names(res[[3]])[1] <- "InitialIteration"
     
     if(verbose==TRUE){
-      cat(paste("WOA | BestInitialWhale = ", paste(bestSearchAgent,collapse="")," | BestFitness = ",bestFitness, " | MeanFitness", mean(whalesFitness),"\n"))
+      message(paste("WOA | BestInitialWhale = ", paste(bestSearchAgent,collapse="")," | BestFitness = ",bestFitness, " | MeanFitness", mean(whalesFitness)))
     }
     
     # For each iteration...
@@ -502,7 +422,7 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
       a <- 2-t*(2/iter) # a decrease from 2 to 0 over the course of iterations
       
       # For each whale...
-      for(w in 1:nrow(whales)){
+      for(w in seq_len(nrow(whales))){
         
         # Repeats if the resulting search space is all 0
         repeat{
@@ -521,7 +441,7 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
           # Salvar por si acaso lo deja todo a cero
           
           # For each feature...
-          for (j in 1:ncol(whales)){
+          for (j in seq_len(ncol(whales))){
             if(p<0.5){ # Shrinking encircling prey
               if(abs(A)<1){ # Encircling prey (shrinking encircling)
                 D <- abs(C*bestSearchAgent[j]-whales[w,j])
@@ -533,7 +453,7 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
                 # Choose a random whale
                 repeat{
                   randomWhale <- floor(nrow(whales)*runif(1)+1) 
-                  if(randomWhale!=j){
+                  if(randomWhale!=w){
                     break
                   }
                 }
@@ -563,43 +483,19 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
       }
       
       # Calculate the new fitness of each search agents (the fitness of the whales)
-      for(i in 1:nrow(whales)){
+      for(i in seq_len(nrow(whales))){
         whalesFitness[i] <- featureSetEval(data, class, features[which(whales[i,]==1)])
       } 
       
-      # Check the new fitness
-      if(max){
-        if(bestFitness < max(whalesFitness)){
-          # New best search agent (best whale's fitness)
-          posBestSearchAgent <- which(whalesFitness==max(whalesFitness))
-          if(length(posBestSearchAgent)>1){ # If there's more than one...
-            aux <- apply(whales[posBestSearchAgent,], 1, sum) # The one with the fewest number of features
-            posBestSearchAgent <- posBestSearchAgent[which(aux==min(aux))]
-            if(length(posBestSearchAgent)>1){ # If there's more than one...
-              posBestSearchAgent <- sample(posBestSearchAgent, size=1) # Randomly
-            }
-          }
-          bestSearchAgent <- whales[posBestSearchAgent,]
-          bestFitness <- max(whalesFitness)
-        } 
-      }else{
-        if(bestFitness > max(whalesFitness)){
-          # New best search agent (best whale's fitness)
-          posBestSearchAgent <- which(whalesFitness==min(whalesFitness))
-          if(length(posBestSearchAgent)>1){ # If there's more than one...
-            aux <- apply(whales[posBestSearchAgent,], 1, sum) # The one with the fewest number of features
-            posBestSearchAgent <- posBestSearchAgent[which(aux==min(aux))]
-            if(length(posBestSearchAgent)>1){ # If there's more than one...
-              posBestSearchAgent <- sample(posBestSearchAgent, size=1) # Randomly
-            }
-          }
-          bestSearchAgent <- whales[posBestSearchAgent,]
-          bestFitness <- min(whalesFitness)
-        }   
+      # Check the new fitness: if a whale improves the best one, it becomes the new best search agent
+      if(isBetter(if(max) max(whalesFitness) else min(whalesFitness), bestFitness, max)){
+        posBestSearchAgent <- bestWhale(whales, whalesFitness)
+        bestSearchAgent <- whales[posBestSearchAgent,]
+        bestFitness <- whalesFitness[posBestSearchAgent]
       }
-      
+
       if(verbose==TRUE){
-        cat(paste("WOA | iter = ",t," | BestWhale = ",paste(bestSearchAgent,collapse="")," | BestFitness = ",bestFitness, " | MeanFitness", mean(whalesFitness),"\n"))
+        message(paste("WOA | iter = ",t," | BestWhale = ",paste(bestSearchAgent,collapse="")," | BestFitness = ",bestFitness, " | MeanFitness", mean(whalesFitness)))
       }
       
       res[[3]][[t+1]] <- cbind(whales, whalesFitness)
@@ -664,9 +560,7 @@ whaleOptimization <- function(population=10, iter=10, verbose = FALSE) {
 antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin=0, tmax=1, mode=1, verbose = FALSE) {
   
   antColonySearch <- function(data, class, featureSetEval) {
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
+    assertSetMeasure(featureSetEval)
     
     # Check parameters
     if(population <= 1) stop('The population should be at least 2')
@@ -677,23 +571,13 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
     if(a<0) stop('The value of a should be >= 0')  
     if(b<0) stop('The value of b should be >= 0') 
     if(mode>4||mode<1) stop('Invalid mode') 
-    if( !all( lapply(data[1:(ncol(data)-1)], is.numeric)==TRUE ) ) stop('All features must contain numerical values and not character, boolean, or factor type values since heuristics work only with numerical values') 
+    if( !all( lapply(data[, names(data) != class, drop = FALSE], is.numeric)==TRUE ) ) stop('All features must contain numerical values and not character, boolean, or factor type values since heuristics work only with numerical values') 
     
     # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
+    features <- featureNames(data, class)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
+    max <- isMaximize(featureSetEval, data, class)
     
     
     ## FUNCTIONS
@@ -703,23 +587,21 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
       
       # Matrix of general heuristics between features (correlation between i and j)
       graphHeuristicInfoAux <- matrix(rep(NA,length(features)*length(features)),ncol=length(features), nrow=length(features), dimnames=list(features,features)) 
-      for(i in 1:length(features)){
-        for(j in 1:length(features)){
+      for(i in seq_along(features)){
+        for(j in seq_along(features)){
           if(i!=j){
-            graphHeuristicInfoAux[j,i] <- cor.test(data[,i], data[,j], method="pearson")$estimate[[1]] # Calculate the pearson's correlation between features          
+            graphHeuristicInfoAux[j,i] <- cor.test(data[,features[i]], data[,features[j]], method="pearson")$estimate[[1]] # Calculate the pearson's correlation between features          
           }
         }
       }
       
       # Matrix of general heuristics between features (correlation between i and y)
       graphHeuristicInfoAux2 <- matrix(rep(NA,length(features)),ncol=length(features), nrow=1, dimnames=list("y",features)) 
-      for(i in 1:length(features)){
-        if(max){
-          graphHeuristicInfoAux2[1,i] <- cor.test(data[,i], as.numeric(data[,length(data)]), method="pearson")$estimate[[1]] # Calculate the pearson's correlation between features          
-          
-        }else{
-          graphHeuristicInfoAux2[1,i] <- cor.test(data[,i], data[,length(data)], method="pearson")$estimate[[1]] # Calculate the pearson's correlation between features          
-        }
+      for(i in seq_along(features)){
+        # The class is converted to numbers if it is not numeric (e.g. factor)
+        classValues <- data[[class]]
+        if(!is.numeric(classValues)) classValues <- as.numeric(as.factor(classValues))
+        graphHeuristicInfoAux2[1,i] <- cor.test(data[,features[i]], classValues, method="pearson")$estimate[[1]] # Calculate the pearson's correlation between the feature and the class
       }
       
       # Matrix for final heuristic between subnodes
@@ -864,18 +746,18 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
         
         # Matrix of general heuristics between features (fscore between i and y)
         graphHeuristicInfoAux3 <- matrix(rep(NA,length(features)),ncol=length(features), nrow=1, dimnames=list("y",features)) 
-        for(i in 1:length(features)){
+        for(i in seq_along(features)){
           
           # numerator
-          discriminationAmongCategories <- lapply(levels(data[,class.position]), function(x){
-            ( mean( data[which(data[,class.position]==x), i] ) - mean(data[,i]) ) ^ 2
+          discriminationAmongCategories <- lapply(levels(data[[class]]), function(x){
+            ( mean( data[which(data[[class]]==x), features[i]] ) - mean(data[,features[i]]) ) ^ 2
           })
           # denominator
-          discriminatioWithinEachCategory <- lapply(levels(data[,class.position]), function(x){
-            first <- (1 / ((length(data[which(data[,class.position]==x),i])) - 1) )
+          discriminatioWithinEachCategory <- lapply(levels(data[[class]]), function(x){
+            first <- (1 / ((length(data[which(data[[class]]==x),features[i]])) - 1) )
             
-            esima <- data[which(data[,class.position]==x),i]
-            media <- mean(data[which(data[,class.position]==x),i])
+            esima <- data[which(data[[class]]==x),features[i]]
+            media <- mean(data[which(data[[class]]==x),features[i]])
             second <- lapply(esima, function(x){
               ( x - media ) ^ 2
             })
@@ -995,7 +877,7 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
       antFeatures <- matrix(rep(NA,length(features)),ncol=length(features), nrow=1, dimnames=list("selection",features))
       
       # Select in a random way the node of the features graph to start the ant
-      randomStartFeature <- sample(1:length(features), 1) 
+      randomStartFeature <- sample(seq_along(features), 1) 
       actualNode <- randomStartFeature
       # Add the node visited to the variables
       nodesToVisit[randomStartFeature] <- "visited"
@@ -1020,8 +902,8 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
         
         for(i in nodes){ # Generates the values of the transition functions
           
-          heuristicsZeros <- apply( as.matrix(heuristic[1:length(features)]), 1, function(x){x^b}) # To zeros
-          pheromonesZeros <- apply( as.matrix(pheromone[1:length(features)]), 1, function(x){x^a}) # To zeros
+          heuristicsZeros <- apply( as.matrix(heuristic[seq_along(features)]), 1, function(x){x^b}) # To zeros
+          pheromonesZeros <- apply( as.matrix(pheromone[seq_along(features)]), 1, function(x){x^a}) # To zeros
           heuristicsOnes <- apply( as.matrix(heuristic[(length(features)+1):(length(features)*2)]), 1, function(x){x^b}) # To ones
           pheromonesOnes <- apply( as.matrix(pheromone[(length(features)+1):(length(features)*2)]), 1, function(x){x^a}) # To ones     
           
@@ -1055,7 +937,7 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
       
       fitness <- rep(NA, population)
       
-      for(i in 1:nrow(ants)){
+      for(i in seq_len(nrow(ants))){
         fitness[i] <- featureSetEval(data, class, features[which(ants[i,]==1)])
       }
       
@@ -1076,7 +958,8 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
         }
       }
       
-      # Pheromone deposition
+      # Pheromone deposition: the better the solution, the more pheromone (never a negative amount, whatever the sign of the measure)
+      deposit <- if(max) max(cost/q, 0) else if(cost > 0) q/cost else tmax
       for(i in 1:(length(features)-1)){
         iniAux <- names(road)[which(road==i)]
         endAux <- names(road)[which(road==(i+1))]
@@ -1084,11 +967,7 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
         ini <- which(colnames(graphPheromone)==iniAux)
         end <- which(rownames(graphPheromone)==endAux)
         
-        if(max){
-          graphPheromone[end,ini] <- graphPheromone[end, ini] + (cost/q)        
-        }else{
-          graphPheromone[end,ini] <- graphPheromone[end,ini] + (q/cost)
-        }
+        graphPheromone[end,ini] <- graphPheromone[end, ini] + deposit
         
       }
       
@@ -1191,9 +1070,9 @@ antColony <- function(population=10, iter=10, a=1, b=1, p=0.2, q=1, t0=0.2, tmin
       
       if(verbose){
         if(max){
-          cat(paste("ACO | iter = ",i," | BestIterAnt = ",paste(bestFeatures,collapse="")," | BestIterFitness = ",max(antsFitness), " | MeanIterFitness", mean(antsFitness)," | BestGlobalAnt",bestFitness," \n")) 
+          message(paste("ACO | iter = ",i," | BestIterAnt = ",paste(bestFeatures,collapse="")," | BestIterFitness = ",max(antsFitness), " | MeanIterFitness", mean(antsFitness)," | BestGlobalAnt",bestFitness))
         }else{
-          cat(paste("ACO | iter = ",i," | BestIterAnt = ",paste(bestFeatures,collapse="")," | BestIterFitness = ",min(antsFitness), " | MeanIterFitness", mean(antsFitness)," | BestGlobalAnt",bestFitness," \n")) 
+          message(paste("ACO | iter = ",i," | BestIterAnt = ",paste(bestFeatures,collapse="")," | BestIterFitness = ",min(antsFitness), " | MeanIterFitness", mean(antsFitness)," | BestGlobalAnt",bestFitness))
         }
       }
       

@@ -1,52 +1,44 @@
+# Distance between the example e1 (one row) and every example in e2 (one or more rows) for the feature f.
+# Discrete features: 0 if equal, 1 otherwise. Continuous features: normalized absolute difference.
+RFSM_diff <- function(data, f, e1, e2) {
+  f_column <- data[[f]]
+  if (is.discrete(f_column)) {
+    return(as.numeric(e1[[f]] != e2[[f]]))
+  }
+  f_range <- range(f_column)
+  as.numeric(abs(e1[[f]] - e2[[f]]) / (f_range[2] - f_range[1]))
+}
+
+# Distance between the example e1 and every example in e2 for the set of features S.
+# Discrete features are combined with a logical OR; continuous features with the maximum
+# (or the minimum when penalization is TRUE).
 RFSM_diffS <- function(data, S, e1, e2, penalization = FALSE) {
   result <- NULL
   for (feature in S) {
-    if (is.null(feature))  {
-      result <- RFSM_diff(data, feature, e1, e2)
+    difference <- RFSM_diff(data, feature, e1, e2)
+    if (is.discrete(data[[feature]])) {
+      result <- as.numeric((if (is.null(result)) 0 else result) != 0 | difference != 0)
+    } else if (is.null(result)) {
+      result <- difference
+    } else if (penalization) {
+      result <- pmin(result, difference)
     } else {
-      f_column <- unlist(as.data.frame(data[, feature, drop = FALSE]))
-      if (is.discrete(f_column)) {
-        result <- (if (is.null(result)) 0 else result) || RFSM_diff(data, feature, e1, e2)
-      } else {
-        if (penalization) {
-          result <- min(result, RFSM_diff(data, feature, e1, e2))
-        } else {
-          result <- max(result, RFSM_diff(data, feature, e1, e2))
-        }
-      }
+      result <- pmax(result, difference)
     }
   }
-  return(as.numeric(result))
+  as.numeric(result)
 }
 
-RFSM_diff <- function(data, f, e1, e2) {
- f_column <- unlist(as.data.frame(data[, f, drop = FALSE]))
- if (is.discrete(f_column)) {
-   if (e1[f] == e2[f]) {
-     return(0)
-   } else
-     return(1)
- } else {
-   f_min <- min(f_column)
-   f_max <- max(f_column)
-   return(as.numeric( (abs(e1[f] - e2[f]) / (f_max - f_min))))
- }
-}
-
-#' @importFrom rlang .data
+# The k examples (rows of `examples`) nearest to `example`, with their distance in the column rfsm_distance
 selectKNeighbours <- function(data, S, examples, example, k, penalization = FALSE) {
-  result <- examples
-  result <- result %>%
-    rowwise() %>%
-    do(row = as_tibble(.data)) %>%
-    mutate(rfsm_distance = RFSM_diffS(data, S, example, row, penalization)) %>%
-    unnest(cols = c(row)) %>%
-    arrange(desc(.data$rfsm_distance)) %>%
-    top_n(k, .data$rfsm_distance)
-  return(result)
+  distances <- RFSM_diffS(data, S, example, examples, penalization)
+  nearest <- order(distances)[seq_len(min(k, length(distances)))]
+  result <- examples[nearest, , drop = FALSE]
+  result$rfsm_distance <- distances[nearest]
+  rownames(result) <- NULL
+  result
 }
 
-#' @author Alfonso Jiménez-Vílchez
 #' @title Relief Feature Set Measure evaluation measure
 #' @description Generates an evaluation function that applies Feature set measure based on Relief (set measure). Described in \insertCite{Arauzo2004}{FSinR}. This function is called internally within the \code{\link{filterEvaluator}} function.
 #' 
@@ -58,9 +50,6 @@ selectKNeighbours <- function(data, S, examples, example, k, penalization = FALS
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
 #' @export
-#' @import tidyr
-#' @import prodlim
-#' @import dplyr
 #'
 #' @examples
 #'\donttest{ 
@@ -77,53 +66,39 @@ selectKNeighbours <- function(data, S, examples, example, k, penalization = FALS
 ReliefFeatureSetMeasure <- function(iterations = 5, kNeightbours = 4) {
 
   RFSMevaluator <- function(original_data, class, features) {
-
     if (!length(features)) {
       return(0);
     }
-
-    # Group all proyected examples in lists by their class
-    # Get values of the features
     features <- unlist(features)
     feature.data <- original_data[, features, drop = FALSE]
-    feature.classes <- as.data.frame(original_data[, class, drop = FALSE])
-    feature.list <- unique(feature.classes)
+    classes <- original_data[[class]]
+    n <- nrow(original_data)
 
-    hash.table <- list()
-    for (i in 1:nrow(feature.list)) {
-      hash.table[[i]] <- subset(feature.data, FALSE) # Get dataframe with columns names but no rows.
-    }
-    for (i in 1:nrow(feature.data)) {
-      class_index <- which(feature.list == as.character(feature.classes[i, ]))
-      hash.table[[class_index]][nrow(hash.table[[class_index]]) + 1, ] <- feature.data[i, ] # rbind does not work correctly
-    }
-    feature.prob <- list()
-    for (i in 1:nrow(feature.list)) {
-      feature.prob[[i]] <- nrow(hash.table[[i]]) / nrow(original_data)
-    }
+    # Rows of each class and probability of each class
+    class.values <- unique(classes)
+    class.rows <- lapply(class.values, function(value) which(classes == value))
+    class.prob <- lengths(class.rows) / n
 
-    w <- 0;
-
+    w <- 0
     for (i in 1:iterations) {
-      e1.row <- sample(nrow(original_data), 1)
-      e1 <- original_data[e1.row, ]
-      e1.data <- e1[, features, drop = FALSE]
-      for (j in 1:nrow(feature.list)) {
-        examples <- hash.table[[j]][, features, drop = FALSE]
-        if (e1[, class] == feature.list[j, ]) {
-          position <- row.match(e1.data, examples)
-          if (!is.na(position)) {
-            examples <- examples[-c(position),, drop = FALSE]
-          }
-          if (nrow(examples) > 0) {
-            w <- w - sum(selectKNeighbours(original_data, features, examples, e1.data, kNeightbours)$rfsm_distance) / kNeightbours
+      e1.row <- sample(n, 1)
+      e1.data <- feature.data[e1.row, , drop = FALSE]
+      for (j in seq_along(class.values)) {
+        rows <- class.rows[[j]]
+        if (classes[e1.row] == class.values[j]) {
+          # Nearest hits (the example itself is not a neighbour of itself)
+          rows <- rows[rows != e1.row]
+          if (length(rows) > 0) {
+            hits <- selectKNeighbours(original_data, features, feature.data[rows, , drop = FALSE], e1.data, kNeightbours)$rfsm_distance
+            w <- w - sum(hits) / length(hits)
           }
         } else {
-          w <- w + feature.prob[[j]] * sum(selectKNeighbours(original_data, features, examples, e1.data, kNeightbours, TRUE)$rfsm_distance) / kNeightbours
+          # Nearest misses of this class
+          misses <- selectKNeighbours(original_data, features, feature.data[rows, , drop = FALSE], e1.data, kNeightbours, TRUE)$rfsm_distance
+          w <- w + class.prob[j] * sum(misses) / length(misses)
         }
       }
     }
-
     return(w / iterations)
   }
   attr(RFSMevaluator,'shortName') <- "RFSM"
@@ -149,9 +124,6 @@ ReliefFeatureSetMeasure <- function(iterations = 5, kNeightbours = 4) {
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
 #' @export
-#' @import tidyr
-#' @import prodlim
-#' @import dplyr
 #'
 #' @examples
 #'\donttest{ 
@@ -166,7 +138,7 @@ ReliefFeatureSetMeasure <- function(iterations = 5, kNeightbours = 4) {
 #' RFSM_evaluator(iris,'Species',c('Sepal.Length','Sepal.Width','Petal.Length','Petal.Width'))
 #' }
 normalizedReliefFeatureSetMeasure <- function(iterations = 5, kNeightbours = 4) {
-  originalRelief <- ReliefFeatureSetMeasure(iterations = 5, kNeightbours = 4)
+  originalRelief <- ReliefFeatureSetMeasure(iterations = iterations, kNeightbours = kNeightbours)
   normalizedRFSMEvaluator <- function(data, class, features) {
     originalValue <- originalRelief(data, class, features)
     return(originalValue / 2 + 0.5)

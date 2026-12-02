@@ -12,7 +12,7 @@
 
 <meta name="author" content="Francisco Aragón Royón" />
 
-<meta name="date" content="2025-11-12" />
+<meta name="date" content="2026-12-03" />
 
 <title>A Short Introduction to the FSinR Package</title>
 
@@ -342,7 +342,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">A Short Introduction to the FSinR
 Package</h1>
 <h4 class="author">Francisco Aragón Royón</h4>
-<h4 class="date">2025-11-12</h4>
+<h4 class="date">2026-12-03</h4>
 
 
 
@@ -363,6 +363,9 @@ be called.</p>
 <p>The way to install the package from the CRAN repository is as
 follows:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;FSinR&quot;</span>)</span></code></pre></div>
+<p>Wrapper measures (section 2.3) also need the suggested packages caret
+and, for classification problems, e1071:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">&quot;caret&quot;</span>, <span class="st">&quot;e1071&quot;</span>))</span></code></pre></div>
 </div>
 <div id="feature-selection-process" class="section level3">
 <h3>2. Feature Selection Process</h3>
@@ -378,31 +381,36 @@ better final performance.</p>
 <code>featureSelection</code> function. This is the main function of the
 package and its parameters are:</p>
 <ul>
-<li>data: a matrix or data.frame with the dataset</li>
+<li>data: a data.frame with the dataset</li>
 <li>class: the name of the dependent variable</li>
 <li>searcher: the search algorithm</li>
 <li>evaluator: the evaluation method (filter or wrapper method)</li>
 </ul>
 <p>The result of this function mainly returns the best subset of
 features found and the measure value of that subset. In addition, it
-returns another group of variables such as the execution time, etc.</p>
+returns a description of the evaluator and the search algorithm used,
+the number of features and the execution time.</p>
 <div id="search-algorithms" class="section level4">
 <h4>2.1. Search algorithms</h4>
 <p>The search functions present in the package are the following:</p>
 <ol style="list-style-type: decimal">
-<li>Sequential forward selection</li>
-<li>Sequential floating forward selection</li>
-<li>Sequential backward selection</li>
-<li>Sequential floating backward selection</li>
-<li>Breadth first search</li>
-<li>Deep first search</li>
-<li>Genetic algorithm</li>
-<li>Whale optimization algorithm</li>
-<li>Ant colony optimization</li>
-<li>Simulated annealing</li>
-<li>Tabu search</li>
-<li>Hill-Climbing</li>
-<li>Las Vegas wrapper</li>
+<li>Sequential forward selection
+(<code>sequentialForwardSelection</code>)</li>
+<li>Sequential floating forward selection
+(<code>sequentialFloatingForwardSelection</code>)</li>
+<li>Sequential backward selection
+(<code>sequentialBackwardSelection</code>)</li>
+<li>Sequential floating backward selection
+(<code>sequentialFloatingBackwardSelection</code>)</li>
+<li>Breadth-first search (<code>breadthFirst</code>)</li>
+<li>Depth-first search (<code>deepFirst</code>)</li>
+<li>Genetic algorithm (<code>geneticAlgorithm</code>)</li>
+<li>Whale optimization algorithm (<code>whaleOptimization</code>)</li>
+<li>Ant colony optimization (<code>antColony</code>)</li>
+<li>Simulated annealing (<code>simulatedAnnealing</code>)</li>
+<li>Tabu search (<code>tabu</code>)</li>
+<li>Hill-Climbing (<code>hillClimbing</code>)</li>
+<li>Las Vegas wrapper (<code>LasVegas</code>)</li>
 </ol>
 <p>The package contains a function, <code>searchAlgorithm</code>, which
 allows you to select the search algorithm to be used in the feature
@@ -414,30 +422,15 @@ parameters:</p>
 </ul>
 <p>The result of the call to this function is another function to be
 used in the main function as a search algorithm.</p>
+<p>Several of these algorithms are stochastic (genetic algorithm, whale
+optimization, ant colony, simulated annealing, tabu search, hill
+climbing and Las Vegas). Use <code>set.seed()</code> before running them
+to obtain reproducible results.</p>
 </div>
 <div id="filter-methods" class="section level4">
 <h4>2.2. Filter methods</h4>
-<p>The filter methods implemented in the package are:</p>
-<ol style="list-style-type: decimal">
-<li>Chi-squared</li>
-<li>Cramer V</li>
-<li>F-score</li>
-<li>Relief</li>
-<li>Rough Sets consistency</li>
-<li>Binary consistency</li>
-<li>Inconsistent Examples consistency</li>
-<li>Inconsistent Examples Pairs consistency</li>
-<li>Determination Coefficient</li>
-<li>Mutual information</li>
-<li>Gain ratio</li>
-<li>Symmetrical uncertain</li>
-<li>Gini index</li>
-<li>Jd</li>
-<li>MDLC</li>
-<li>ReliefFeatureSetMeasure</li>
-</ol>
 <p>The <code>filterEvaluator</code> function allows you to select a
-filter method from the above. The function has the parameters:</p>
+filter method. The function has the parameters:</p>
 <ul>
 <li>filter: the name of the filter method</li>
 <li>params: a list of specific parameters for each method</li>
@@ -445,10 +438,169 @@ filter method from the above. The function has the parameters:</p>
 <p>The result of the function call is a function that is used as a
 filter evaluation method in the main function,
 <code>featureSelection</code>.</p>
+<p>Each filter method describes itself through its attributes: whether
+it evaluates single features (individual measures) or sets of features
+(set measures), whether higher or lower values are better, and the kind
+of data it needs. The following table is built from those
+attributes:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">library</span>(FSinR)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>methods <span class="ot">&lt;-</span> <span class="fu">attr</span>(filterEvaluator, <span class="st">&quot;methods&quot;</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>describe <span class="ot">&lt;-</span> <span class="cf">function</span>(method) {</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  measure <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(method)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="at">Method =</span> method,</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    <span class="at">Kind =</span> <span class="fu">attr</span>(measure, <span class="st">&quot;kind&quot;</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>    <span class="at">Target =</span> <span class="fu">attr</span>(measure, <span class="st">&quot;target&quot;</span>),</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>    <span class="at">Data =</span> <span class="cf">if</span> (<span class="fu">attr</span>(measure, <span class="st">&quot;needsDataToBeDiscrete&quot;</span>)) <span class="st">&quot;discrete&quot;</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>           <span class="cf">else</span> <span class="cf">if</span> (<span class="fu">attr</span>(measure, <span class="st">&quot;needsDataToBeContinuous&quot;</span>)) <span class="st">&quot;continuous&quot;</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>           <span class="cf">else</span> <span class="st">&quot;any&quot;</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>  )</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>}</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(methods, describe)))</span></code></pre></div>
+<table>
+<colgroup>
+<col width="46%" />
+<col width="26%" />
+<col width="12%" />
+<col width="15%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Method</th>
+<th align="left">Kind</th>
+<th align="left">Target</th>
+<th align="left">Data</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">binaryConsistency</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="even">
+<td align="left">chiSquared</td>
+<td align="left">Individual measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="odd">
+<td align="left">cramer</td>
+<td align="left">Individual measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="even">
+<td align="left">determinationCoefficient</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="odd">
+<td align="left">fscore</td>
+<td align="left">Individual measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="even">
+<td align="left">gainRatio</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="odd">
+<td align="left">giniIndex</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="even">
+<td align="left">IEConsistency</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="odd">
+<td align="left">IEPConsistency</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="even">
+<td align="left">Jd</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="odd">
+<td align="left">MDLC</td>
+<td align="left">Set measure</td>
+<td align="left">minimize</td>
+<td align="left">continuous</td>
+</tr>
+<tr class="even">
+<td align="left">mutualInformation</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="odd">
+<td align="left">roughsetConsistency</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+<tr class="even">
+<td align="left">relief</td>
+<td align="left">Individual measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="odd">
+<td align="left">normalizedRelief</td>
+<td align="left">Individual measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="even">
+<td align="left">ReliefFeatureSetMeasure</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="odd">
+<td align="left">normalizedReliefFeatureSetMeasure</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">any</td>
+</tr>
+<tr class="even">
+<td align="left">symmetricalUncertain</td>
+<td align="left">Set measure</td>
+<td align="left">maximize</td>
+<td align="left">discrete</td>
+</tr>
+</tbody>
+</table>
+<p>Some measures have further requirements: <code>fscore</code> and
+<code>Jd</code> only work with two classes, <code>fscore</code> needs
+numeric features, and <code>determinationCoefficient</code> is meant for
+regression problems. Measures that need discrete data warn when they
+receive continuous features. In that case,
+<code>discretizeFeatures</code> converts the continuous features into
+intervals:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>irisDiscrete <span class="ot">&lt;-</span> <span class="fu">discretizeFeatures</span>(iris, <span class="st">&quot;Species&quot;</span>, <span class="at">bins =</span> <span class="dv">3</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">head</span>(irisDiscrete, <span class="dv">3</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt;   Sepal.Length Sepal.Width Petal.Length Petal.Width Species</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; 1            1           2            1           1  setosa</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; 2            1           2            1           1  setosa</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; 3            1           2            1           1  setosa</span></span></code></pre></div>
 </div>
 <div id="wrapper-methods" class="section level4">
 <h4>2.3. Wrapper methods</h4>
-<p>The FSinR package allows the possibility of using the 238 models
+<p>The FSinR package allows the possibility of using any of the models
 available in the caret package as wrapper methods. The complete list of
 caret models can be found <a href="https://topepo.github.io/caret/available-models.html">here</a>. In
 addition, the caret package offers the possibility of establishing a
@@ -464,10 +616,14 @@ function has as parameters:</p>
 <li>resamplingParams: list of parameters for <code>trainControl</code>
 function</li>
 <li>fittingParams: list of parameters for <code>train</code> function
-(x, y, method and trainControl not neccesary)</li>
+(x, y, method and trainControl not necessary)</li>
 </ul>
 <p>The result of this function is another function that is used as a
 wrapper evaluation measure in the main function.</p>
+<p>Wrapper methods need the caret package and, in classification
+problems, the e1071 package. Both are suggested, not required:
+<code>wrapperEvaluator</code> raises an error explaining how to install
+them if they are missing.</p>
 </div>
 <div id="feature-selection-process-example" class="section level4">
 <h4>2.4. Feature Selection process example</h4>
@@ -486,10 +642,6 @@ used.</p>
 (Sepal.Length, Sepal.Width, Petal.Length, Petal.Width) that determine
 the type of iris plant. The target variable, Species, has 3 possible
 classes (setosa, versicolor, virginica).</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">library</span>(FSinR)</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">data</span>(iris)</span></code></pre></div>
 <div id="search-wrapper" class="section level5">
 <h5>2.4.1. Search + Wrapper</h5>
 <p>Next we will illustrate an example of feature selection composed of a
@@ -498,23 +650,35 @@ search algorithm and a wrapper method.</p>
 call the <code>wrapperEvaluator</code> function and determine which
 model you want to use as a wrapper method. Since the iris problem is a
 classification problem, in the example we use a knn model.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>)</span></code></pre></div>
 <p>The next step is to generate the search algorithm. This is done by
 calling the <code>searchAlgorithm</code> function and specifying the
 algorithm you want to use. In this case we are going to use as a search
 algorithm a sequential search,
 <code>sequentialForwardSelection</code>.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;sequentialForwardSelection&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;sequentialForwardSelection&#39;</span>)</span></code></pre></div>
 <p>Once we have generated the search algorithm and the wrapper method we
-call the main function that performs the feature selection process.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span></code></pre></div>
-<p>The results show the best subset of features found and its
-evaluation.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           1</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt; [1] 0.9657495</span></span></code></pre></div>
+call the main function that performs the feature selection process. The
+model is evaluated with resampling, which is random, so a seed is set
+first.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span></code></pre></div>
+<p>The results show the best subset of features found and its evaluation
+(the accuracy of the model, by default).</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           1</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; [1] 0.9619644</span></span></code></pre></div>
+<p>Besides, the results describe the process that was run:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">names</span>(results)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;bestFeatures&quot;     &quot;bestValue&quot;        &quot;evaluationType&quot;   &quot;evaluationMethod&quot;</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt;  [5] &quot;measureType&quot;      &quot;searchMethod&quot;     &quot;target&quot;           &quot;numFeatures&quot;     </span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt;  [9] &quot;xNames&quot;           &quot;yName&quot;            &quot;time&quot;</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>results<span class="sc">$</span>evaluationMethod</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;knn&quot;</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>results<span class="sc">$</span>searchMethod</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Sequential Forward Selection&quot;</span></span></code></pre></div>
 <p>The above example illustrates a simple use of the package, but this
 can also be more complex if you intend to establish certain parameters.
 Regarding the wrapper method, it is possible to tune the model
@@ -522,56 +686,77 @@ parameters. In the first instance, you can establish the resampling
 parameters, which are the same arguments that are passed to the
 <code>trainControl</code> function of the caret package. Secondly, you
 can establish the fitting parameters, which are the same as for the
-caret <code>train</code> function.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>resamplingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">method =</span> <span class="st">&quot;cv&quot;</span>, <span class="at">number =</span> <span class="dv">10</span>)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>fittingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">preProc =</span> <span class="fu">c</span>(<span class="st">&quot;center&quot;</span>, <span class="st">&quot;scale&quot;</span>), <span class="at">metric=</span><span class="st">&quot;Accuracy&quot;</span>, <span class="at">tuneGrid =</span> <span class="fu">expand.grid</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>)))</span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>, resamplingParams, fittingParams)</span></code></pre></div>
+caret <code>train</code> function. In this example a 10-fold cross
+validation is used, the dataset is centered and scaled, and the number
+of neighbors <code>k</code> is tuned between 1 and 20:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>resamplingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">method =</span> <span class="st">&quot;cv&quot;</span>, <span class="at">number =</span> <span class="dv">10</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>fittingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">preProc =</span> <span class="fu">c</span>(<span class="st">&quot;center&quot;</span>, <span class="st">&quot;scale&quot;</span>), <span class="at">metric =</span> <span class="st">&quot;Accuracy&quot;</span>, <span class="at">tuneGrid =</span> <span class="fu">expand.grid</span>(<span class="at">k =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>, resamplingParams, fittingParams)</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           1</span></span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a><span class="co">#&gt; [1] 0.9733333</span></span></code></pre></div>
 <p>For more details, the way in which caret train and tune a model can
 be seen <a href="https://topepo.github.io/caret/model-training-and-tuning.html">here</a>.
 Note that the FSinR package is able to detect automatically depending on
 the metric whether the objective of the problem is to maximize or
 minimize.</p>
-<p>As for the search algorithm, it is also possible to establish a
-certain number of parameters. These parameters are specific to each
-search algorithm. If in this case we now use a tabu search, the number
-of algorithm iterations, the size of the taboo list, as well as an
-intensification phase and a diversification phase, among others can be
-established.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;tabu&#39;</span>, <span class="fu">list</span>(<span class="at">tamTabuList =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">5</span>, <span class="at">intensification=</span><span class="dv">2</span>, <span class="at">iterIntensification=</span><span class="dv">5</span>, <span class="at">diversification=</span><span class="dv">1</span>, <span class="at">iterDiversification=</span><span class="dv">5</span>, <span class="at">verbose=</span><span class="cn">FALSE</span>) )</span></code></pre></div>
-<p>Most FSinR package search algorithms include a parameter called
-verbose, which if set to TRUE shows the development and information of
-the iterations of the algorithms per console. It is important for tabu
-search to note that the number of neighbors that are considered and
-evaluated in each iteration of the tabu search algorithm,
-<code>numNeigh</code>, is set by default to as many as there are. Then
-it should be noted that a high value of this parameter considerably
-increases the calculation time.</p>
-<p>Finally, the feature selection process is run again.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span></code></pre></div>
 </div>
 <div id="search-filter" class="section level5">
 <h5>2.4.2. Search + Filter</h5>
 <p>This example is very similar to the previous one. The main difference
 is to generate a filter method as an evaluator instead of a wrapper
-method. This is done with the function <code>filterEvaluator</code>.</p>
-<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;MDLC&#39;</span>)</span></code></pre></div>
+method. This is done with the function <code>filterEvaluator</code>. In
+this case we use MDLC, which works with continuous features.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;MDLC&#39;</span>)</span></code></pre></div>
 <p>The search algorithm is then generated:</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;sequentialForwardSelection&#39;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;sequentialForwardSelection&#39;</span>)</span></code></pre></div>
 <p>And finally the feature selection process is performed, passing to
 the <code>featureSelection</code> function the filter method and the
 search algorithm generated.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span></code></pre></div>
 <p>Again, the best subset obtained and the value obtained by the
 evaluation measure are shown as results.</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; [1,]            0           1            0           0</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; [1] 98.96749</span></span></code></pre></div>
-<p>As in the previous example, in this case you can establish both the
-parameters of the search algorithms and the filter methods if the
-functions have them.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           0</span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="co">#&gt; [1] -192.1499</span></span></code></pre></div>
+<p>MDLC measures the description length of the data, so lower values are
+better and the value can be negative. The <code>target</code> attribute
+of every measure tells the search algorithms whether to maximize or
+minimize it, and it is also included in the results:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">attr</span>(evaluator, <span class="st">&quot;target&quot;</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;minimize&quot;</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>results<span class="sc">$</span>target</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot;minimize&quot;</span></span></code></pre></div>
+<p>As in the previous example, the parameters of the search algorithms
+and of the filter methods can be established. These parameters are
+specific to each search algorithm. If in this case we now use a tabu
+search, the number of algorithm iterations, the size of the tabu list,
+as well as an intensification phase and a diversification phase, among
+others can be established:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>searcher <span class="ot">&lt;-</span> <span class="fu">searchAlgorithm</span>(<span class="st">&#39;tabu&#39;</span>, <span class="fu">list</span>(<span class="at">tamTabuList =</span> <span class="dv">4</span>, <span class="at">iter =</span> <span class="dv">5</span>, <span class="at">intensification =</span> <span class="dv">2</span>, <span class="at">iterIntensification =</span> <span class="dv">5</span>, <span class="at">diversification =</span> <span class="dv">1</span>, <span class="at">iterDiversification =</span> <span class="dv">5</span>))</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">featureSelection</span>(iris, <span class="st">&#39;Species&#39;</span>, searcher, evaluator)</span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           0</span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; [1] -192.1499</span></span></code></pre></div>
+<p>Most FSinR search algorithms include a parameter called
+<code>verbose</code> which, if set to TRUE, reports the progress of the
+iterations as messages. They can be silenced with
+<code>suppressMessages()</code>. In tabu search, note that the number of
+neighbors evaluated in each iteration, <code>numNeigh</code>, is by
+default all of them, so a high number of features considerably increases
+the computation time.</p>
 </div>
 <div id="individual-evaluation-of-features" class="section level5">
 <h5>2.4.3. Individual evaluation of features</h5>
@@ -583,22 +768,23 @@ the package, since an individual evaluation is not a feature selection
 process itself. But it is a functionality that can be realized and has
 to be taken into consideration.</p>
 <p>To do this, an evaluator must be generated using a filter method or a
-wrapper method.</p>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>filter_evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&quot;IEConsistency&quot;</span>)</span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>wrapper_evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;lvq&quot;</span>)</span></code></pre></div>
+wrapper method. The inconsistent examples consistency needs discrete
+data, so it is used with the discretized iris dataset of section
+2.2.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>filter_evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&quot;IEConsistency&quot;</span>)</span></code></pre></div>
 <p>And then obtain a measure from the evaluator by passing as a
 parameter the dataset, the name of the dependent variable and the set of
 features to be evaluated.</p>
-<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>resultFilter <span class="ot">&lt;-</span> <span class="fu">filter_evaluator</span>(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">c</span>(<span class="st">&quot;Sepal.Length&quot;</span>, <span class="st">&quot;Sepal.Width&quot;</span>,  <span class="st">&quot;Petal.Length&quot;</span>, <span class="st">&quot;Petal.Width&quot;</span>))</span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="co">#&gt; Warning in filter_evaluator(iris, &quot;Species&quot;, c(&quot;Sepal.Length&quot;, &quot;Sepal.Width&quot;, :</span></span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="co">#&gt; The data seems not to be discrete, as it should be</span></span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>resultFilter</span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a></span>
-<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a>resultWrapper <span class="ot">&lt;-</span> <span class="fu">wrapper_evaluator</span>(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">c</span>(<span class="st">&quot;Petal.Length&quot;</span>, <span class="st">&quot;Petal.Width&quot;</span>))</span>
-<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a>resultWrapper</span>
-<span id="cb15-9"><a href="#cb15-9" tabindex="-1"></a><span class="co">#&gt; [1] 0.9562629</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">filter_evaluator</span>(irisDiscrete, <span class="st">&#39;Species&#39;</span>, <span class="fu">c</span>(<span class="st">&quot;Sepal.Length&quot;</span>, <span class="st">&quot;Sepal.Width&quot;</span>,  <span class="st">&quot;Petal.Length&quot;</span>, <span class="st">&quot;Petal.Width&quot;</span>))</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="co">#&gt; [1] 0.98</span></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="fu">filter_evaluator</span>(irisDiscrete, <span class="st">&#39;Species&#39;</span>, <span class="fu">c</span>(<span class="st">&quot;Petal.Length&quot;</span>, <span class="st">&quot;Petal.Width&quot;</span>))</span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="co">#&gt; [1] 0.9733333</span></span></code></pre></div>
+<p>A wrapper method is used in the same way:</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>wrapper_evaluator <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;lvq&quot;</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a></span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="fu">wrapper_evaluator</span>(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">c</span>(<span class="st">&quot;Petal.Length&quot;</span>, <span class="st">&quot;Petal.Width&quot;</span>))</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="co">#&gt; [1] 0.9576326</span></span></code></pre></div>
 </div>
 </div>
 </div>
@@ -619,12 +805,12 @@ value of the individual evaluation of each of these features.</p>
 <p>The direct search functions present in the package are the
 following:</p>
 <ol style="list-style-type: decimal">
-<li>Select k best</li>
-<li>Select percentile</li>
-<li>Select threshold</li>
-<li>Select threshold range</li>
-<li>Select difference</li>
-<li>Select slope</li>
+<li>Select k best (<code>selectKBest</code>)</li>
+<li>Select percentile (<code>selectPercentile</code>)</li>
+<li>Select threshold (<code>selectThreshold</code>)</li>
+<li>Select threshold range (<code>selectThresholdRange</code>)</li>
+<li>Select difference (<code>selectDifference</code>)</li>
+<li>Select slope (<code>selectSlope</code>)</li>
 </ol>
 <p>The package contains the <code>directSearchAlgorithm</code> function
 that allows you to select the direct search algorithm to be used. The
@@ -647,25 +833,20 @@ feature selection process the main change is that in this case a direct
 search algorithm has to be generated. In addition, the function for
 performing the feature selection process also changes to
 <code>directFeatureSelection</code>. While the generation of the filter
-or wrapper methods remains the same.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">library</span>(FSinR)</span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a></span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="fu">data</span>(mtcars)</span>
-<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a></span>
-<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a></span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;determinationCoefficient&#39;</span>)</span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a>directSearcher <span class="ot">&lt;-</span> <span class="fu">directSearchAlgorithm</span>(<span class="st">&#39;selectKBest&#39;</span>, <span class="fu">list</span>(<span class="at">k=</span><span class="dv">3</span>))</span>
-<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a></span>
-<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">directFeatureSelection</span>(mtcars, <span class="st">&#39;mpg&#39;</span>, directSearcher, evaluator)</span>
-<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
-<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="co">#&gt;      cyl disp hp drat wt qsec vs am gear carb</span></span>
-<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="co">#&gt; [1,]   1    1  0    0  1    0  0  0    0    0</span></span>
-<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a>results<span class="sc">$</span>featuresSelected</span>
-<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a><span class="co">#&gt; [1] &quot;wt&quot;   &quot;cyl&quot;  &quot;disp&quot;</span></span>
-<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a>results<span class="sc">$</span>valuePerFeature</span>
-<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a><span class="co">#&gt; [1] 0.7528328 0.7261800 0.7183433</span></span></code></pre></div>
+or wrapper methods remains the same. Here the three features with the
+highest determination coefficient are selected:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>evaluator <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;determinationCoefficient&#39;</span>)</span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a></span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>directSearcher <span class="ot">&lt;-</span> <span class="fu">directSearchAlgorithm</span>(<span class="st">&#39;selectKBest&#39;</span>, <span class="fu">list</span>(<span class="at">k =</span> <span class="dv">3</span>))</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">directFeatureSelection</span>(mtcars, <span class="st">&#39;mpg&#39;</span>, directSearcher, evaluator)</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="co">#&gt;      cyl disp hp drat wt qsec vs am gear carb</span></span>
+<span id="cb20-8"><a href="#cb20-8" tabindex="-1"></a><span class="co">#&gt; [1,]   1    1  0    0  1    0  0  0    0    0</span></span>
+<span id="cb20-9"><a href="#cb20-9" tabindex="-1"></a>results<span class="sc">$</span>featuresSelected</span>
+<span id="cb20-10"><a href="#cb20-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;wt&quot;   &quot;cyl&quot;  &quot;disp&quot;</span></span>
+<span id="cb20-11"><a href="#cb20-11" tabindex="-1"></a>results<span class="sc">$</span>valuePerFeature</span>
+<span id="cb20-12"><a href="#cb20-12" tabindex="-1"></a><span class="co">#&gt; [1] 0.7528328 0.7261800 0.7183433</span></span></code></pre></div>
 </div>
 </div>
 <div id="hybrid-feature-selection-process" class="section level3">
@@ -675,7 +856,7 @@ algorithm that combines the measures obtained from 2 evaluators. This
 process is performed with the <code>hybridFeatureSelection</code>
 function. The parameters of this function are as follows:</p>
 <ul>
-<li>data: a matrix or data.frame with the dataset</li>
+<li>data: a data.frame with the dataset</li>
 <li>class: the name of the dependent variable</li>
 <li>hybridSearcher: the hybrid search algorithm</li>
 <li>evaluator_1: the first evaluation method (filter or wrapper
@@ -690,7 +871,7 @@ their measure among other values.</p>
 <p>The hybrid search function present in the package is the
 following:</p>
 <ol style="list-style-type: decimal">
-<li>Linear Consistency-Constrained (LCC)</li>
+<li>Linear Consistency-Constrained (<code>LCC</code>)</li>
 </ol>
 <p>The package contains the <code>hybridSearchAlgorithm</code> function
 that allows you to select this hybrid search function. The parameters
@@ -703,7 +884,6 @@ used in the main function as a hybrid search algorithm.</p>
 </div>
 <div id="hybrid-feature-selection-process-example" class="section level4">
 <h4>4.2. Hybrid Feature Selection process example</h4>
-<p>In this example we continue with the previous regression example.</p>
 <p>The hybrid feature selection process is slightly different from the
 above. This is because in addition to generating a hybrid search
 algorithm, two evaluators must be generated. The package only implements
@@ -717,24 +897,31 @@ methods (Cramer, Chi squared, F-Score and Relief) cannot evaluate sets
 of features. Therefore, to perform a hybrid feature selection process, a
 hybrid search algorithm has to be generated together with an individual
 feature evaluator (individual or set evaluation method) and a set
-evaluator (set evaluation method)</p>
-<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">library</span>(FSinR)</span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a></span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="fu">data</span>(mtcars)</span>
-<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a></span>
-<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a></span>
-<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>evaluator_1 <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;determinationCoefficient&#39;</span>)</span>
-<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>evaluator_2 <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;ReliefFeatureSetMeasure&#39;</span>)</span>
-<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a></span>
-<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>hybridSearcher <span class="ot">&lt;-</span> <span class="fu">hybridSearchAlgorithm</span>(<span class="st">&#39;LCC&#39;</span>)</span>
-<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a></span>
-<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">hybridFeatureSelection</span>(mtcars, <span class="st">&#39;mpg&#39;</span>, hybridSearcher, evaluator_1, evaluator_2)</span>
-<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
-<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a><span class="co">#&gt;      cyl disp hp drat wt qsec vs am gear carb</span></span>
-<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a><span class="co">#&gt; [1,]   1    1  1    1  1    1  1  1    1    1</span></span>
-<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
-<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a><span class="co">#&gt; [1] 0.02700893</span></span></code></pre></div>
+evaluator (set evaluation method).</p>
+<p>LCC ranks the features with the first evaluator and then removes
+them, starting with the worst ranked, as long as the value of the second
+evaluator stays above a threshold (0.9 by default). That is why the
+second evaluator is usually a consistency measure, whose values lie
+between 0 and 1. If the complete set of features does not reach the
+threshold, no feature is removed.</p>
+<p>In this example the features of the discretized iris dataset are
+ranked by their symmetrical uncertainty, and the inconsistent examples
+consistency is required to stay above 0.9:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>evaluator_1 <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;symmetricalUncertain&#39;</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>evaluator_2 <span class="ot">&lt;-</span> <span class="fu">filterEvaluator</span>(<span class="st">&#39;IEConsistency&#39;</span>)</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a></span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>hybridSearcher <span class="ot">&lt;-</span> <span class="fu">hybridSearchAlgorithm</span>(<span class="st">&#39;LCC&#39;</span>)</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">hybridFeatureSelection</span>(irisDiscrete, <span class="st">&#39;Species&#39;</span>, hybridSearcher, evaluator_1, evaluator_2)</span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>results<span class="sc">$</span>bestFeatures</span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            0           1</span></span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a>results<span class="sc">$</span>bestValue</span>
+<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a><span class="co">#&gt; [1] 0.96</span></span></code></pre></div>
+<p>The complete set of features has a consistency of 0.98, and the petal
+width alone keeps it above the threshold. The threshold can be changed
+with the parameters of the hybrid search algorithm, for example
+<code>hybridSearchAlgorithm(&#39;LCC&#39;, list(threshold = 0.97))</code>.</p>
 </div>
 </div>
 

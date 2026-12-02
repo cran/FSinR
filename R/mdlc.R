@@ -6,7 +6,6 @@
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import digest
 #' @importFrom stats cov
 #' @export
 #'
@@ -25,32 +24,15 @@
 MDLC <- function() {
   
   MDLCEvaluator <- function(data, class, features) {
-    # table = featureSelection.continuize(table)
-    # #table = featureSelection.removeExamplesWithNulls(table)
-    # table = featureSelection.replaceContinuousNullsByMean(table)
     if (!length(features)) {
       return(0);
     }
-    
-    # Group all proyected examples in lists by their class
-    # Get values of the features
+
+    # Group all the projected examples by their class
     features <- unlist(features)
     feature.data <- data[, features, drop = FALSE]
-    feature.classes <- as.data.frame(data[,class,drop = FALSE])
-    feature.list <- unique(feature.classes)
-    
-    # Store the values (column 1) of each feature in a hash table
-    hash.vector = as.factor(apply(feature.data, 1, digest))
-    
-    hash.table = list()
-    for (i in 1:nrow(feature.list)) {
-      hash.table[[i]] <- feature.data[0,]
-    }
-    for (i in 1:nrow(feature.data)) {
-      classIndex <- which(feature.list == as.character(feature.classes[i,]))
-      hash.table[[classIndex]] <- rbind(hash.table[[classIndex]], feature.data[i,])
-    }
-    
+    examples.by.class <- split(feature.data, droplevels(as.factor(data[[class]])))
+
     covMatrix = cov(feature.data)
     det = determinant(covMatrix, logarithm = FALSE)
     
@@ -62,7 +44,7 @@ MDLC <- function() {
     
     s <- 0
     
-    for (examples in hash.table) {
+    for (examples in examples.by.class) {
       ni <- nrow(examples)
       covMatrix <- cov(examples)
       deti <- determinant(covMatrix, logarithm = FALSE)
@@ -75,7 +57,7 @@ MDLC <- function() {
   }
   attr(MDLCEvaluator,'shortName') <- "MDLC"
   attr(MDLCEvaluator,'name') <- "MDLC"
-  attr(MDLCEvaluator,'target') <- "maximize"
+  attr(MDLCEvaluator,'target') <- "minimize"
   attr(MDLCEvaluator,'kind') <- "Set measure"
   attr(MDLCEvaluator, 'needsDataToBeDiscrete') <- FALSE
   attr(MDLCEvaluator,'needsDataToBeContinuous') <- TRUE

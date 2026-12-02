@@ -32,196 +32,182 @@
 relief <- function(neighbours.count = 5, sample.size = 10) {
   
   reliefEvaluator <- function(data, class, features) {
-    
-    # Helper functions
-    instance_distance <- function(instance1, instance2) {
-      len <- dim(instance1)[2]
-      if(len != dim(instance2)[2]) stop("Instances of different lengths")
-      if(len <= 1) stop("Too few attributes")
-      result <- sapply(2:len, function(i) field_distance(i, instance1, instance2))
-      res <- sum(result ^ 2)
-      if(is.na(res)) stop("Internal error. Distance NA.")
-      return(res)
-    }
-    
-    field_distance <- function(col_idx, instance1, instance2) {
-      value1 <- instance1[1, col_idx]
-      value2 <- instance2[1, col_idx]
-      attr_idx <- col_idx - 1
-      if(is.factor(value1) && is.factor(value2)) {
-        if(is.na(value1) && is.na(value2)) {
-          if(classification)
-            return(1 - sum(p_val_in_class[[attr_idx]][, instance1[1,1]] *
-                             p_val_in_class[[attr_idx]][, instance2[1,1]]))
-          else
-            return(1 - p_same_val[[attr_idx]])
-        } else if(is.na(value1) || is.na(value2)) {
-          known_value <- ifelse(is.na(value1), value2, value1)
-          unknown_class <- ifelse(is.na(value1), instance1[1,1], instance2[1,1])
-          if(classification)
-            return(1 - p_val_in_class[[attr_idx]][known_value, unknown_class])
-          else
-            return(1 - p_val[[attr_idx]][known_value])
-        } else if(value1 == value2) return(0)
-        else return(1)
-      } else if(is.numeric(value1) && is.numeric(value2)) {
-        if(is.na(value1) && is.na(value2)) return(1)
-        else if(is.na(value1)) return(max(value2, 1 - value2))
-        else if(is.na(value2)) return(max(value1, 1 - value1))
-        else return(abs(value1 - value2))
-      } else stop("Unsupported value type")
-    }
-    
-    # Environment to store state
-    state <- new.env(parent = emptyenv())
-    
-    # Prepare data
+    # Prepare data: the class is the first column, every numeric column is normalized to [0, 1]
     formula <- as.simple.formula(features, class)
-    new_data <- get.data.frame.from.formula(formula, data)
-    new_data <- normalize.min.max(new_data)
-    
-    instances_count <- dim(new_data)[1]
-    attributes_count <- dim(new_data)[2] - 1
-    attr_names <- dimnames(new_data)[[2]][-1]
-    
-    classification <- is.factor(new_data[[1]])
-    
-    # Initialize state variables
-    if(classification) {
-      class_vector <- new_data[[1]]
+    new_data <- normalize.min.max(get.data.frame.from.formula(formula, data))
+    instances_count <- nrow(new_data)
+    attributes_count <- ncol(new_data) - 1
+    attributes <- new_data[-1]
+    class_vector <- new_data[[1]]
+    classification <- is.factor(class_vector)
+
+    if (classification) {
       class_prob <- table(class_vector) / length(class_vector)
-      classes <- names(class_prob)
-      class_count <- length(classes)
-      
-      p_val_in_class <- lapply(new_data[-1], function(vec) {
-        if(!is.factor(vec) || !any(is.na(vec))) return(NULL)
-        tab <- table(vec, class_vector)
-        apply(tab, 2, function(x) if(sum(x) == 0) x else x/sum(x))
-      })
+      class_count <- length(class_prob)
+      class_codes <- as.integer(class_vector)
     } else {
       class_count <- 1
-      ndc <- 0
-      nda <- numeric(attributes_count)
-      ndcda <- numeric(attributes_count)
-      p_val <- lapply(new_data[-1], function(vec) {
-        if(!is.factor(vec) || !any(is.na(vec))) return(NULL)
-        tab <- table(vec)
-        if(sum(tab) != 0) tab / sum(tab) else tab
-      })
-      p_same_val <- lapply(p_val, function(attr) if(is.null(attr)) NULL else sum(attr^2))
     }
-    
-    state$results <- rep(0, attributes_count)
-    state$n_array <- array(0, c(class_count, neighbours.count, 2))
-    state$nn_stored_count <- array(0, class_count)
-    
+
+    # Information needed to compare the values of each attribute (also when there are missing values)
+    attribute_info <- lapply(attributes, function(vec) {
+      if (is.factor(vec)) {
+        info <- list(factor = TRUE, values = as.integer(vec))
+        if (anyNA(vec)) {
+          if (classification) {
+            # P(value | class), one column per class
+            info$p_val_in_class <- apply(table(vec, class_vector), 2, function(x) if (sum(x) == 0) x else x / sum(x))
+          } else {
+            tab <- table(vec)
+            info$p_val <- if (sum(tab) != 0) tab / sum(tab) else tab
+            info$p_same_val <- sum(info$p_val^2)
+          }
+        }
+        info
+      } else if (is.numeric(vec)) {
+        list(factor = FALSE, values = vec)
+      } else {
+        stop("Unsupported value type")
+      }
+    })
+
+    # Distance between the instance i and each one of the instances js for the attribute a
+    attribute_distance <- function(a, i, js) {
+      info <- attribute_info[[a]]
+      vi <- info$values[i]
+      vj <- info$values[js]
+      if (info$factor) {
+        result <- as.numeric(vi != vj)
+        na_j <- is.na(vj)
+        if (is.na(vi) || any(na_j)) {
+          if (is.na(vi)) {
+            both_na <- na_j
+            known <- !na_j
+            if (classification) {
+              p <- info$p_val_in_class
+              result[both_na] <- 1 - colSums(p[, class_codes[js[both_na]], drop = FALSE] * p[, class_codes[i]])
+              result[known] <- 1 - p[cbind(vj[known], class_codes[i])]
+            } else {
+              result[both_na] <- 1 - info$p_same_val
+              result[known] <- 1 - as.vector(info$p_val[vj[known]])
+            }
+          } else {
+            if (classification) {
+              result[na_j] <- 1 - info$p_val_in_class[cbind(vi, class_codes[js[na_j]])]
+            } else {
+              result[na_j] <- 1 - as.vector(info$p_val[vi])
+            }
+          }
+        }
+        result
+      } else {
+        result <- abs(vi - vj)
+        na_j <- is.na(vj)
+        if (is.na(vi)) {
+          result <- ifelse(na_j, 1, pmax(vj, 1 - vj))
+        } else if (any(na_j)) {
+          result[na_j] <- max(vi, 1 - vi)
+        }
+        result
+      }
+    }
+
+    # Squared distance between the instance i and every instance
+    all_instances <- seq_len(instances_count)
+    instance_distances <- function(i) {
+      squares <- vapply(seq_len(attributes_count), function(a) attribute_distance(a, i, all_instances)^2, numeric(instances_count))
+      distances <- rowSums(matrix(squares, nrow = instances_count))
+      if (anyNA(distances[!is.na(class_vector)])) stop("Internal error. Distance NA.")
+      distances
+    }
+
+    # The k nearest instances among the candidates. If the k-th distance is tied, the instances are
+    # chosen as if the candidates were visited in order, replacing the first of the farthest ones
+    nearest_neighbours <- function(distances, candidates) {
+      if (length(candidates) <= neighbours.count) return(candidates)
+      d <- distances[candidates]
+      kth <- sort(d, partial = neighbours.count)[neighbours.count]
+      closer <- candidates[d < kth]
+      tied <- candidates[d == kth]
+      if (length(closer) + length(tied) == neighbours.count) return(c(closer, tied))
+      stored <- candidates[seq_len(neighbours.count)]
+      stored_distance <- d[seq_len(neighbours.count)]
+      for (t in (neighbours.count + 1):length(candidates)) {
+        farthest <- which.max(stored_distance)
+        if (d[t] < stored_distance[farthest]) {
+          stored[farthest] <- candidates[t]
+          stored_distance[farthest] <- d[t]
+        }
+      }
+      stored
+    }
+
     # Sample instances
-    if(sample.size < 1) {
+    if (sample.size < 1) {
       sample.size <- 1
       sample_instances_idx <- sample(1:instances_count, 1)
-    } else if(sample.size > instances_count) {
+    } else if (sample.size > instances_count) {
       sample.size <- instances_count
       sample_instances_idx <- 1:instances_count
     } else {
       sample_instances_idx <- sort(sample(1:instances_count, sample.size, replace = TRUE))
     }
-    
-    # Internal functions
-    find_neighbours <- function(instance_idx) {
-      instance <- new_data[instance_idx,, drop = FALSE]
-      for(current_idx in 1:instances_count) {
-        if(instance_idx == current_idx) next
-        current_instance <- new_data[current_idx,, drop = FALSE]
-        if(is.na(current_instance[1,1])) next
-        dist <- instance_distance(instance, current_instance)
-        class_no <- if(classification) which(classes == current_instance[[1]]) else 1
-        if(state$nn_stored_count[class_no] < neighbours.count) {
-          state$nn_stored_count[class_no] <- state$nn_stored_count[class_no] + 1
-          state$n_array[class_no, state$nn_stored_count[class_no], ] <- c(dist, current_idx)
-        } else {
-          max_idx <- which.max(state$n_array[class_no,,1])
-          if(dist < state$n_array[class_no,max_idx,1])
-            state$n_array[class_no,max_idx,] <- c(dist, current_idx)
-        }
-      }
-    }
-    
-    update_weights <- function(instance_idx) {
-      instance <- new_data[instance_idx,, drop = FALSE]
-      instance_class_no <- if(classification) which(classes == instance[1,1]) else 1
-      
-      if(classification) {
-        for(attr_idx in 1:attributes_count) {
-          col_idx <- attr_idx + 1
+
+    results <- rep(0, attributes_count)
+    # Regression: accumulators of the probabilities of different class (ndc), different attribute (nda) and both (ndcda)
+    ndc <- 0
+    nda <- numeric(attributes_count)
+    ndcda <- numeric(attributes_count)
+
+    for (i in sample_instances_idx) {
+      distances <- instance_distances(i)
+      candidates <- setdiff(which(!is.na(class_vector)), i)
+
+      if (classification) {
+        neighbours <- lapply(seq_len(class_count), function(cl) nearest_neighbours(distances, candidates[class_codes[candidates] == cl]))
+        own <- class_codes[i]
+        for (a in seq_len(attributes_count)) {
           # Nearest hits
           hits_sum <- 0
-          if(state$nn_stored_count[instance_class_no] > 0) {
-            hits_sum <- sum(sapply(1:state$nn_stored_count[instance_class_no], function(n_idx) {
-              n_instance_idx <- state$n_array[instance_class_no,n_idx,2]
-              n_instance <- new_data[n_instance_idx,, drop = FALSE]
-              field_distance(col_idx, instance, n_instance)
-            }))
-            hits_sum <- hits_sum / state$nn_stored_count[instance_class_no]
+          if (length(neighbours[[own]]) > 0) {
+            hits_sum <- mean(attribute_distance(a, i, neighbours[[own]]))
           }
           # Nearest misses
           misses_sum <- 0
-          if(class_count > 1) {
-            misses_sum <- sum(sapply((1:class_count)[-instance_class_no], function(class_no) {
-              class_misses_sum <- 0
-              if(state$nn_stored_count[class_no] > 0) {
-                class_misses_sum <- sum(sapply(1:state$nn_stored_count[class_no], function(n_idx) {
-                  n_instance_idx <- state$n_array[class_no,n_idx,2]
-                  n_instance <- new_data[n_instance_idx,, drop = FALSE]
-                  field_distance(col_idx, instance, n_instance)
-                }))
-                class_misses_sum <- class_misses_sum * class_prob[class_no] / state$nn_stored_count[class_no]
-              }
-              return(class_misses_sum)
-            }))
-            misses_sum <- misses_sum / (1 - class_prob[instance_class_no])
+          if (class_count > 1) {
+            misses_sum <- sum(vapply((1:class_count)[-own], function(cl) {
+              if (length(neighbours[[cl]]) == 0) return(0)
+              mean(attribute_distance(a, i, neighbours[[cl]])) * class_prob[[cl]]
+            }, numeric(1)))
+            misses_sum <- misses_sum / (1 - class_prob[[own]])
           }
-          state$results[attr_idx] <- state$results[attr_idx] - hits_sum + misses_sum
+          results[a] <- results[a] - hits_sum + misses_sum
         }
       } else {
-        if(state$nn_stored_count[1] > 0) {
-          for(n_idx in 1:state$nn_stored_count[1]) {
-            n_instance_idx <- state$n_array[1,n_idx,2]
-            n_instance <- new_data[n_instance_idx,, drop = FALSE]
-            class_diff <- field_distance(1, instance, n_instance)
-            ndc <<- ndc + class_diff
-            for(attr_idx in 1:attributes_count) {
-              col_idx <- attr_idx + 1
-              attr_diff_norm <- field_distance(col_idx, instance, n_instance) / state$nn_stored_count[1]
-              nda[attr_idx] <- nda[attr_idx] + attr_diff_norm
-              ndcda[attr_idx] <- ndcda[attr_idx] + class_diff * attr_diff_norm
-            }
+        neighbours <- nearest_neighbours(distances, candidates)
+        k <- length(neighbours)
+        if (k > 0) {
+          class_diff <- abs(class_vector[i] - class_vector[neighbours])
+          ndc <- ndc + sum(class_diff) / k
+          for (a in seq_len(attributes_count)) {
+            attribute_diff <- attribute_distance(a, i, neighbours) / k
+            nda[a] <- nda[a] + sum(attribute_diff)
+            ndcda[a] <- ndcda[a] + sum(class_diff * attribute_diff)
           }
         }
       }
     }
-    
-    # Main loop
-    for(current_instance_idx in sample_instances_idx) {
-      state$nn_stored_count[] <- 0
-      state$n_array[] <- Inf
-      find_neighbours(current_instance_idx)
-      update_weights(current_instance_idx)
-    }
-    
+
     # Return results
-    if(classification) {
-      results <- state$results / sample.size
-      names(results) <- features
-      if(length(features) == 1) return(results[[1]])
-      return(results)
+    if (classification) {
+      results <- results / sample.size
     } else {
-      results <- ndcda / ndc - ((nda - ndcda)/(sample.size - ndc))
-      names(results) <- features
-      if(length(features) == 1) return(results[[1]])
-      return(results)
+      results <- ndcda / ndc - ((nda - ndcda) / (sample.size - ndc))
     }
+    names(results) <- features
+    if (length(features) == 1) return(results[[1]])
+    return(results)
   }
-  
   attr(reliefEvaluator,'shortName') <- "relief"
   attr(reliefEvaluator,'name') <- "Relief"
   attr(reliefEvaluator,'target') <- "maximize"

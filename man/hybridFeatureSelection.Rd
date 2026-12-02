@@ -40,6 +40,7 @@ A list is returned with the results of the hybrid feature selection process:
 Performs the hybrid feature selection process. Given a hybrid search algorithm and an two evaluation methods, it uses the hybrid search algorithm in combination with the evaluation results to guide the feature selection process to an optimal subset.
 }
 \examples{
+\dontshow{if (requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE) && requireNamespace("randomForest", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{ 
 
 ## Examples of the hybrid feature selection process
@@ -78,7 +79,7 @@ hybrid_search_method <- hybridSearchAlgorithm('LCC')
 # Runs the hybrid feature selection process
 res <- hybridFeatureSelection(iris, 'Species', hybrid_search_method, f_evaluator, w_evaluator)
 }
-
+\dontshow{\}) # examplesIf}
 }
 \references{
 \insertAllCited{}

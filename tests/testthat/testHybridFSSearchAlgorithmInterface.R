@@ -1,7 +1,7 @@
 context("Hybrid feature selection search algorithm interface")
 algorithms <- list(LCC)
 for (algorithm in algorithms) {
-  result <- algorithm()(iris, 'Species', cramer(), giniIndex())
+  result <- algorithm()(irisDiscrete, 'Species', cramer(), giniIndex())
   test_that(paste(attr(algorithm(),'name')," output required fields"), {
     expect_true(!is.null(result$bestFeatures))
     expect_true(!is.null(result$bestFitness))

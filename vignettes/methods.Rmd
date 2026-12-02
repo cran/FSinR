@@ -14,53 +14,94 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
+# Wrapper measures need the caret and e1071 packages (suggested, not required)
+has_caret <- requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)
 ```
 
 ### Evaluation and algorithms combination
 
-FSinR evaluation measures and algorithms functions are designed following a common interface so that they are easier to use.
+FSinR evaluation measures and search algorithms are designed following a common interface so that they are easier to use: every search algorithm is a function of the dataset, the name of the class and an evaluation measure.
 
-In this example a selection of evaluation measures (Inconsistent Examples, Inconsistent Examples Pairs, Mutual Information and Binary consistency) are being used with Sequential Feature Selection algorithm.
+In this example two evaluation measures, MDLC and Gain Ratio, are used with the Sequential Forward Selection algorithm. MDLC works with continuous features, while Gain Ratio needs discrete ones, so it is used with a discretized copy of the dataset (see `discretizeFeatures`).
 
 ```{r, 'Simple'}
 library(FSinR)
 
-sequentialForwardSelection()(iris, 'Species', IEConsistency())
-sequentialForwardSelection()(iris, 'Species', mutualInformation())
+irisDiscrete <- discretizeFeatures(iris, 'Species')
+
+sequentialForwardSelection()(iris, 'Species', MDLC())
+sequentialForwardSelection()(irisDiscrete, 'Species', gainRatio())
 ```
 
-In order to save some lines of code, as these functions share the same inteface, they can be used as following:
+The attributes of each measure tell which kind of data it needs and whether it has to be maximized or minimized:
+
+```{r, 'Attributes'}
+attr(MDLC(), 'target')
+attr(MDLC(), 'needsDataToBeContinuous')
+attr(gainRatio(), 'target')
+attr(gainRatio(), 'needsDataToBeDiscrete')
+```
+
+As these functions share the same interface, a list of measures can be used in a loop. Each measure is paired with the dataset it needs:
+
 ```{r, 'List of measures'}
-measures <- list(IEConsistency(), mutualInformation())
-for (measure in measures) {
-  result <- sequentialForwardSelection()(iris, 'Species', measure)
-  print(attr(measure,'name'))
+measures <- list(
+  list(measure = MDLC(), data = iris),
+  list(measure = gainRatio(), data = irisDiscrete),
+  list(measure = symmetricalUncertain(), data = irisDiscrete)
+)
+for (m in measures) {
+  result <- sequentialForwardSelection()(m$data, 'Species', m$measure)
+  print(attr(m$measure, 'name'))
   print(result$bestFeatures)
 }
 ```
 
-Algorithms also share the same interface, so they can be combined as well. In this example Sequential Forward Selection, Genetic Algorithm and Las Vegas Wrapper are run with all the previous mentioned evaluation measures:
+Search algorithms also share the same interface, so they can be combined as well. In this example Sequential Forward Selection, Las Vegas, the Genetic Algorithm and Tabu Search are run with all the previous evaluation measures. Some of the algorithms are stochastic, so a seed is set to obtain reproducible results. The results are collected in a table:
+
 ```{r, 'List of algorithms'}
-measures <- list(IEConsistency(), mutualInformation())
-algorithms <- list(sequentialForwardSelection(), LasVegas())
-for (algorithm in algorithms) {
-  for (measure in measures) {
-    result <- algorithm(iris, 'Species', measure)
-    print(paste("Algorithm: ",attr(algorithm,'name')))
-    print(paste("Evaluation measure: ", attr(measure,'name')))
-    print(result$bestFeatures)
+algorithms <- list(
+  sequentialForwardSelection(),
+  LasVegas(),
+  geneticAlgorithm(popSize = 10, maxiter = 10),
+  tabu(iter = 10)
+)
+
+runAll <- function(algorithms, measures) {
+  rows <- list()
+  for (algorithm in algorithms) {
+    for (m in measures) {
+      set.seed(1)
+      result <- algorithm(m$data, 'Species', m$measure)
+      selected <- colnames(result$bestFeatures)[result$bestFeatures[1, ] == 1]
+      rows[[length(rows) + 1]] <- data.frame(
+        Algorithm = attr(algorithm, 'name'),
+        Measure = attr(m$measure, 'name'),
+        Features = paste(selected, collapse = ', '),
+        Value = round(as.numeric(result$bestFitness), 4)
+      )
+    }
   }
+  do.call(rbind, rows)
 }
+
+knitr::kable(runAll(algorithms, measures))
 ```
 
-Wrapper evaluation measures can also be combined. In the example a knn model is used, since the iris problem is a classification problem. The FSinR package is able to detect automatically depending on the metric whether the objective of the problem is to maximize or minimize. To tune the model, the resampling method is established as a 10-fold crossvalidation, the dataset is centered and scaled, the accuracy is used as a metric, and a grid of the k parameter is performed.
-The wrapper evaluation measure function is created and added to the list of features:
+Wrapper evaluation measures can also be combined. In the example a knn model is used, since the iris problem is a classification problem. The FSinR package is able to detect automatically depending on the metric whether the objective of the problem is to maximize or minimize. To tune the model, the resampling method is established as a 5-fold cross validation, the dataset is centered and scaled, the accuracy is used as a metric, and a grid of the k parameter is performed.
 
-```{r, 'Add wrapper'}
-resamplingParams <- list(method = "cv", number = 10)
-fittingParams <- list(preProc = c("center", "scale"), metric = "Accuracy", tuneGrid = expand.grid(k = c(1:20)))
+The wrapper evaluation measure is created and added to the list of measures, and the algorithms are run again with all of them:
+
+```{r, eval = has_caret, message = FALSE, 'Add wrapper'}
+resamplingParams <- list(method = "cv", number = 5)
+fittingParams <- list(preProc = c("center", "scale"), metric = "Accuracy", tuneGrid = expand.grid(k = seq(1, 15, by = 2)))
 
 wra <- wrapperEvaluator("knn", resamplingParams, fittingParams)
+attr(wra, 'target')
 
-measures <- list(IEConsistency(), mutualInformation(), wra)
+measures[[length(measures) + 1]] <- list(measure = wra, data = iris)
+
+knitr::kable(runAll(algorithms[1:2], measures))
 ```
+
+The wrapper is much slower than the filter measures, as it trains a model for each subset of features evaluated. That is why only the first two algorithms are used in this last example.

@@ -1,7 +1,7 @@
 context("Set feature selection search algorithm interface")
 algorithms <- list(whaleOptimization, tabu, sequentialForwardSelection, sequentialBackwardSelection, sequentialFloatingForwardSelection, sequentialFloatingBackwardSelection, simulatedAnnealing, LasVegas, hillClimbing, geneticAlgorithm, antColony, breadthFirst, deepFirst)
 for (algorithm in algorithms) {
-  result <- algorithm()(iris, 'Species', giniIndex())
+  result <- algorithm()(irisDiscrete, 'Species', giniIndex())
   test_that(paste(attr(algorithm(),'name')," output required fields"), {
     expect_true(!is.null(result$bestFeatures))
     expect_true(!is.null(result$bestFitness))

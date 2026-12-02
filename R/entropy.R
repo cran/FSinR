@@ -1,26 +1,19 @@
 entropy <- function(x) {
-  # Calculate the frequency of each value of the feature
-  freqs <- table(x) / length(x) 
-  freqs <- as.vector(freqs)   
-  freqs <- freqs[freqs != 0] # Delete non-appearing values
-  # Calculate the entropy
-  result <- -sum(freqs * log2(freqs))   
-  
-  return(result) 
+  entropyFromCounts(as.vector(table(x)))
 }
 
+# Entropy (base 2) of a distribution given by (not necessarily normalized) counts
+entropyFromCounts <- function(counts) {
+  freqs <- counts[counts > 0] / sum(counts) # Delete non-appearing values
+  -sum(freqs * log2(freqs))
+}
 
-entropyJ <- function(x) {
-  # Calculate the frequency of each value of the feature in the selected class
-  freqs <- x / sum(x) 
-  freqs <- as.vector(freqs)    
-  logs <- freqs * log2(freqs)
-  logs <- replace(logs, is.na(logs), 0)
-  
-  # Calculate the joint entropy
-  summatory <- -sum(logs)
-  
-  return(summatory)
+# Entropies involved in the information measures: class, features (joint) and class + features (joint)
+informationTerms <- function(data, class, features) {
+  counts <- contingencyTable(data, class, unlist(features))
+  list(class = entropyFromCounts(colSums(counts)),
+       features = entropyFromCounts(rowSums(counts)),
+       joint = entropyFromCounts(counts))
 }
 
 #' @author Adan M. Rodriguez
@@ -31,7 +24,6 @@ entropyJ <- function(x) {
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @importFrom digest digest
 #' @export
 #'
 #' @examples
@@ -54,41 +46,11 @@ entropyJ <- function(x) {
 mutualInformation <- function() {
   
   mutualInformationEvaluator <- function(data, class, features) {
-    
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features) 
-    feature.data <- data[, features, drop = FALSE] 
-    
-    # Calculate entropy of the class
-    classes <- c(data[[class]]) # Obtenemos valores de la clase en numeros
-    class.entropy <- entropy(classes)
-    
-    # To calculate the measure of only one feature...
-    if (ncol(feature.data) == 1) {
-      # Calculate the entropy of the feature
-      features.entropies <- sapply(feature.data, entropy) 
-      vector <- unlist(feature.data) 
-      
-      # Calculate joint entropy between the feature and the class
-      joint.entropy <- entropyJ(table(vector, classes))
-      
-      # To calculate the measure of only 2 or more features...
-    } else { 
-      # Calculate joint entropy between the features
-      features.entropies <- entropyJ(table(as.factor(apply(feature.data, 1, digest))))
-      tabla <- data.frame(feature.data, classes)
-      
-      # Calculate joint entropy between the features and the class
-      joint.entropy <- entropyJ(table(as.factor(apply(tabla, 1, digest))))
-    }
-    
-    # Calculate the mutual information
-    result <- class.entropy + unname(features.entropies) - joint.entropy
-    
-    return(result)
+    h <- informationTerms(data, class, features)
+    h$class + h$features - h$joint
   }
 
   attr(mutualInformationEvaluator,'shortName') <- "mutualInformation"
@@ -109,7 +71,6 @@ mutualInformation <- function() {
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @importFrom digest digest
 #' @export
 #'
 #' @examples
@@ -135,27 +96,11 @@ gainRatio <- function() {
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features) 
-    feature.data <- data[, features, drop = FALSE] 
-    
-    # Calculate the entropy of the features
-    if (ncol(feature.data) == 1) {
-      features.entropies <- sapply(feature.data, entropy) 
-    } else {
-      features.entropies <- entropyJ(table(as.factor(apply(feature.data, 1, digest))))
+    h <- informationTerms(data, class, features)
+    if (h$features == 0) {
+      return(0) # A constant set of features gives no information
     }
-    
-    # Invoke the mutual information function
-    mutual.information <- mutualInformation()(data, class, features)
-    
-    # Calculate the Gain Ratio
-    gain <- mutual.information / unname(features.entropies)
-    
-    if (is.nan(gain))
-      gain <- 0
-    
-    return(gain)
+    (h$class + h$features - h$joint) / h$features
   }
 
   attr(gainRatioEvaluator,'shortName') <- "gainRatio"
@@ -176,7 +121,6 @@ gainRatio <- function() {
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @importFrom digest digest
 #' @export
 #'
 #' @examples
@@ -202,28 +146,8 @@ symmetricalUncertain <- function() {
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features) 
-    feature.data <- data[, features, drop = FALSE] 
-    
-    # Calculate entropy of the class
-    classes <- c(data[[class]]) # Obtenemos valores de la clase en numeros
-    class.entropy <- entropy(classes)
-    
-    # Calculate the entropy of the features
-    if (ncol(feature.data) == 1) {
-      features.entropies <- sapply(feature.data, entropy) 
-    } else {
-      features.entropies <- entropyJ(table(as.factor(apply(feature.data, 1, digest))))
-    }
-    
-    # Invoke the mutual information function
-    mutual.information <- mutualInformation()(data, class, features)
-    
-    # calculate the symmetrical uncertain
-    symm.uncertain <- (2 * mutual.information) / (class.entropy + unname(features.entropies))
-    
-    return(symm.uncertain)
+    h <- informationTerms(data, class, features)
+    2 * (h$class + h$features - h$joint) / (h$class + h$features)
   }
 
   attr(symmetricalUncertainEvaluator,'shortName') <- "symmetricalUncertain"

@@ -33,9 +33,7 @@
 LasVegas <- function(start = NULL, K = 50, verbose = FALSE) {
   
   LasVegasSearch <- function(data, class, featureSetEval){
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
+    assertSetMeasure(featureSetEval)
     
     # Check parameters
     if(K < 1) stop('The minimum number of executions must be at least 1')
@@ -53,20 +51,10 @@ LasVegas <- function(start = NULL, K = 50, verbose = FALSE) {
     }
     
     # Extract and eliminate the class to have only the features in the variable 'features' 
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]  
+    features <- featureNames(data, class)
     
     # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
+    max <- isMaximize(featureSetEval, data, class)
     
     # Initialize params
     k <- 0 # Number of iterations without improvement
@@ -102,7 +90,7 @@ LasVegas <- function(start = NULL, K = 50, verbose = FALSE) {
     C <- length(which(start==1)) # Number of features
     
     if(verbose){
-      cat(paste("LVW | InitialVector = ",paste(best.features,collapse="")," | InitialFitness = ",round(best.value,7),"\n"))
+      message(paste("LVW | InitialVector = ",paste(best.features,collapse="")," | InitialFitness = ",round(best.value,7)))
     }
     
     while(k<K){
@@ -131,7 +119,7 @@ LasVegas <- function(start = NULL, K = 50, verbose = FALSE) {
       iter <- iter + 1
       # Print the partial results
       if(verbose){
-        cat(paste("LVW | iter = ",iter," | k = ",k," | Vector = ",paste(new_subset,collapse="")," | Fitness = ",round(new.value,7), " | Best_Vector = ",paste(best.features,collapse="")," | Best_Fitness = ",round(best.value,7),"\n") )
+        message(paste("LVW | iter = ",iter," | k = ",k," | Vector = ",paste(new_subset,collapse="")," | Fitness = ",round(new.value,7), " | Best_Vector = ",paste(best.features,collapse="")," | Best_Fitness = ",round(best.value,7)) )
       }
       # Save the iteration results
       if(iter==1){

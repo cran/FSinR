@@ -39,15 +39,46 @@ test_that("RFSM_diffS works with penalization", {
   expect_equal(RFSM_diffS(iris, c("Petal.Length","Sepal.Length"), e1, e2, TRUE),result)
 })
 
-test_that("selectkneighbours works", {
-  e1 <- iris[1,]
-  e3 <- iris[3,]
-  e4 <- iris[4,]
-  e3$rfsm_distance <- RFSM_diffS(iris, c("Petal.Length","Sepal.Length"), e1, e3)
-  e4$rfsm_distance <- RFSM_diffS(iris, c("Petal.Length","Sepal.Length"), e1, e4)
-  result <- selectKNeighbours(iris, c("Petal.Length","Sepal.Length"), iris[2:5,], iris[1,],2, penalization = FALSE) 
-  expect_true(tail(duplicated(rbind(result,e3)),1))
-  expect_true(tail(duplicated(rbind(result,e4)),1))
+test_that("selectKNeighbours returns the k nearest examples", {
+  S <- c("Petal.Length", "Sepal.Length")
+  e1 <- iris[1, ]
+  examples <- iris[2:5, ]
+  d <- sapply(1:4, function(i) RFSM_diffS(iris, S, e1, examples[i, ]))
+  result <- selectKNeighbours(iris, S, examples, e1, 2)
+  expect_equal(nrow(result), 2)
+  expect_equal(sort(result$rfsm_distance), sort(d)[1:2])
+  # None of the discarded examples is nearer than the selected ones
+  expect_true(max(result$rfsm_distance) <= min(d[!(d %in% result$rfsm_distance)]) + 1e-12)
+})
+
+test_that("selectKNeighbours returns exactly k examples even with ties", {
+  d <- data.frame(a = c(0, 0.1, 0.1, 0.1, 0.1, 1.5), b = c(0, 0, 0, 1, 1, 1))
+  result <- selectKNeighbours(d, "a", d[2:6, "a", drop = FALSE], d[1, "a", drop = FALSE], 2)
+  expect_equal(nrow(result), 2)
+  expect_equal(result$rfsm_distance, rep(0.1 / 1.5, 2), tolerance = 1e-8)
+})
+
+test_that("selectKNeighbours does not fail if there are less than k examples", {
+  d <- data.frame(a = c(0, 0.1, 1.5), b = c(0, 0, 1))
+  result <- selectKNeighbours(d, "a", d[2:3, "a", drop = FALSE], d[1, "a", drop = FALSE], 5)
+  expect_equal(nrow(result), 2)
+})
+
+test_that("ReliefFeatureSetMeasure ranks a relevant feature above noise", {
+  set.seed(10)
+  n <- 120
+  cls <- factor(rep(c("a", "b"), each = n / 2))
+  d <- data.frame(good = rnorm(n) + ifelse(cls == "a", 3, -3), noise = rnorm(n), cls = cls)
+  set.seed(1); good <- ReliefFeatureSetMeasure(iterations = 40)(d, "cls", "good")
+  set.seed(1); noise <- ReliefFeatureSetMeasure(iterations = 40)(d, "cls", "noise")
+  expect_gt(good, noise)
+  expect_gt(good, 0)
+})
+
+test_that("normalizedReliefFeatureSetMeasure uses its parameters", {
+  set.seed(3); raw <- ReliefFeatureSetMeasure(iterations = 3, kNeightbours = 2)(iris, "Species", c("Petal.Length", "Sepal.Width"))
+  set.seed(3); norm <- normalizedReliefFeatureSetMeasure(iterations = 3, kNeightbours = 2)(iris, "Species", c("Petal.Length", "Sepal.Width"))
+  expect_equal(norm, raw / 2 + 0.5)
 })
 
 test_that("ReliefFeatureSetMeasure measure returns 0 on empty set", {

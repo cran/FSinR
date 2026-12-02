@@ -12,7 +12,7 @@
 
 <meta name="author" content="Alfonso Jiménez Vílchez" />
 
-<meta name="date" content="2025-11-12" />
+<meta name="date" content="2026-12-03" />
 
 <title>Evaluation and algorithms combination</title>
 
@@ -341,471 +341,280 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 
 <h1 class="title toc-ignore">Evaluation and algorithms combination</h1>
 <h4 class="author">Alfonso Jiménez Vílchez</h4>
-<h4 class="date">2025-11-12</h4>
+<h4 class="date">2026-12-03</h4>
 
 
 
 <div id="evaluation-and-algorithms-combination" class="section level3">
 <h3>Evaluation and algorithms combination</h3>
-<p>FSinR evaluation measures and algorithms functions are designed
-following a common interface so that they are easier to use.</p>
-<p>In this example a selection of evaluation measures (Inconsistent
-Examples, Inconsistent Examples Pairs, Mutual Information and Binary
-consistency) are being used with Sequential Feature Selection
-algorithm.</p>
+<p>FSinR evaluation measures and search algorithms are designed
+following a common interface so that they are easier to use: every
+search algorithm is a function of the dataset, the name of the class and
+an evaluation measure.</p>
+<p>In this example two evaluation measures, MDLC and Gain Ratio, are
+used with the Sequential Forward Selection algorithm. MDLC works with
+continuous features, while Gain Ratio needs discrete ones, so it is used
+with a discretized copy of the dataset (see
+<code>discretizeFeatures</code>).</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(FSinR)</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">sequentialForwardSelection</span>()(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">IEConsistency</span>())</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="co">#&gt; $bestFeatures</span></span>
-<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a><span class="co">#&gt; [1,]            1           0            1           1</span></span>
-<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a><span class="co">#&gt; $bestFitness</span></span>
-<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
-<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a><span class="fu">sequentialForwardSelection</span>()(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">mutualInformation</span>())</span>
-<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-40"><a href="#cb1-40" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-41"><a href="#cb1-41" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-48"><a href="#cb1-48" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-49"><a href="#cb1-49" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-50"><a href="#cb1-50" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-51"><a href="#cb1-51" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-52"><a href="#cb1-52" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-53"><a href="#cb1-53" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-54"><a href="#cb1-54" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-55"><a href="#cb1-55" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-56"><a href="#cb1-56" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-57"><a href="#cb1-57" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-58"><a href="#cb1-58" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-59"><a href="#cb1-59" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb1-60"><a href="#cb1-60" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb1-61"><a href="#cb1-61" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb1-62"><a href="#cb1-62" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb1-63"><a href="#cb1-63" tabindex="-1"></a><span class="co">#&gt; $bestFeatures</span></span>
-<span id="cb1-64"><a href="#cb1-64" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb1-65"><a href="#cb1-65" tabindex="-1"></a><span class="co">#&gt; [1,]            1           1            1           0</span></span>
-<span id="cb1-66"><a href="#cb1-66" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb1-67"><a href="#cb1-67" tabindex="-1"></a><span class="co">#&gt; $bestFitness</span></span>
-<span id="cb1-68"><a href="#cb1-68" tabindex="-1"></a><span class="co">#&gt; [1] 1.584963</span></span></code></pre></div>
-<p>In order to save some lines of code, as these functions share the
-same inteface, they can be used as following:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>measures <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">IEConsistency</span>(), <span class="fu">mutualInformation</span>())</span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="cf">for</span> (measure <span class="cf">in</span> measures) {</span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  result <span class="ot">&lt;-</span> <span class="fu">sequentialForwardSelection</span>()(iris, <span class="st">&#39;Species&#39;</span>, measure)</span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">attr</span>(measure,<span class="st">&#39;name&#39;</span>))</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="fu">print</span>(result<span class="sc">$</span>bestFeatures)</span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>}</span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Inconsistent Examples Consistency&quot;</span></span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a><span class="co">#&gt; [1,]            1           0            1           1</span></span>
-<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-45"><a href="#cb2-45" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-46"><a href="#cb2-46" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-47"><a href="#cb2-47" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-48"><a href="#cb2-48" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-49"><a href="#cb2-49" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-50"><a href="#cb2-50" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-51"><a href="#cb2-51" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-52"><a href="#cb2-52" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-53"><a href="#cb2-53" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-54"><a href="#cb2-54" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-55"><a href="#cb2-55" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-56"><a href="#cb2-56" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-57"><a href="#cb2-57" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-58"><a href="#cb2-58" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb2-59"><a href="#cb2-59" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb2-60"><a href="#cb2-60" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb2-61"><a href="#cb2-61" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb2-62"><a href="#cb2-62" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Mutual Information&quot;</span></span>
-<span id="cb2-63"><a href="#cb2-63" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb2-64"><a href="#cb2-64" tabindex="-1"></a><span class="co">#&gt; [1,]            1           1            1           0</span></span></code></pre></div>
-<p>Algorithms also share the same interface, so they can be combined as
-well. In this example Sequential Forward Selection, Genetic Algorithm
-and Las Vegas Wrapper are run with all the previous mentioned evaluation
-measures:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>measures <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">IEConsistency</span>(), <span class="fu">mutualInformation</span>())</span>
-<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>algorithms <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">sequentialForwardSelection</span>(), <span class="fu">LasVegas</span>())</span>
-<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="cf">for</span> (algorithm <span class="cf">in</span> algorithms) {</span>
-<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="cf">for</span> (measure <span class="cf">in</span> measures) {</span>
-<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>    result <span class="ot">&lt;-</span> <span class="fu">algorithm</span>(iris, <span class="st">&#39;Species&#39;</span>, measure)</span>
-<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">&quot;Algorithm: &quot;</span>,<span class="fu">attr</span>(algorithm,<span class="st">&#39;name&#39;</span>)))</span>
-<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">&quot;Evaluation measure: &quot;</span>, <span class="fu">attr</span>(measure,<span class="st">&#39;name&#39;</span>)))</span>
-<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>    <span class="fu">print</span>(result<span class="sc">$</span>bestFeatures)</span>
-<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  }</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>irisDiscrete <span class="ot">&lt;-</span> <span class="fu">discretizeFeatures</span>(iris, <span class="st">&#39;Species&#39;</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sequentialForwardSelection</span>()(iris, <span class="st">&#39;Species&#39;</span>, <span class="fu">MDLC</span>())</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt; $bestFeatures</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           0</span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; $bestFitness</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; [1] -192.1499</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="fu">sequentialForwardSelection</span>()(irisDiscrete, <span class="st">&#39;Species&#39;</span>, <span class="fu">gainRatio</span>())</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="co">#&gt; $bestFeatures</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            0           1</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; $bestFitness</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; [1] 0.8713692</span></span></code></pre></div>
+<p>The attributes of each measure tell which kind of data it needs and
+whether it has to be maximized or minimized:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">attr</span>(<span class="fu">MDLC</span>(), <span class="st">&#39;target&#39;</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;minimize&quot;</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">attr</span>(<span class="fu">MDLC</span>(), <span class="st">&#39;needsDataToBeContinuous&#39;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">attr</span>(<span class="fu">gainRatio</span>(), <span class="st">&#39;target&#39;</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;maximize&quot;</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">attr</span>(<span class="fu">gainRatio</span>(), <span class="st">&#39;needsDataToBeDiscrete&#39;</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>As these functions share the same interface, a list of measures can
+be used in a loop. Each measure is paired with the dataset it needs:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>measures <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">measure =</span> <span class="fu">MDLC</span>(), <span class="at">data =</span> iris),</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">measure =</span> <span class="fu">gainRatio</span>(), <span class="at">data =</span> irisDiscrete),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">measure =</span> <span class="fu">symmetricalUncertain</span>(), <span class="at">data =</span> irisDiscrete)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="cf">for</span> (m <span class="cf">in</span> measures) {</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  result <span class="ot">&lt;-</span> <span class="fu">sequentialForwardSelection</span>()(m<span class="sc">$</span>data, <span class="st">&#39;Species&#39;</span>, m<span class="sc">$</span>measure)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="fu">print</span>(<span class="fu">attr</span>(m<span class="sc">$</span>measure, <span class="st">&#39;name&#39;</span>))</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="fu">print</span>(result<span class="sc">$</span>bestFeatures)</span>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>}</span>
-<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-34"><a href="#cb3-34" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-35"><a href="#cb3-35" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-36"><a href="#cb3-36" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-37"><a href="#cb3-37" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Algorithm:  Sequential Forward Selection&quot;</span></span>
-<span id="cb3-38"><a href="#cb3-38" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Evaluation measure:  Inconsistent Examples Consistency&quot;</span></span>
-<span id="cb3-39"><a href="#cb3-39" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb3-40"><a href="#cb3-40" tabindex="-1"></a><span class="co">#&gt; [1,]            1           0            1           1</span></span>
-<span id="cb3-41"><a href="#cb3-41" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-42"><a href="#cb3-42" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-43"><a href="#cb3-43" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-44"><a href="#cb3-44" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-45"><a href="#cb3-45" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-46"><a href="#cb3-46" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-47"><a href="#cb3-47" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-48"><a href="#cb3-48" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-49"><a href="#cb3-49" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-50"><a href="#cb3-50" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-51"><a href="#cb3-51" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-52"><a href="#cb3-52" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-53"><a href="#cb3-53" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-54"><a href="#cb3-54" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-55"><a href="#cb3-55" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-56"><a href="#cb3-56" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-57"><a href="#cb3-57" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-58"><a href="#cb3-58" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-59"><a href="#cb3-59" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-60"><a href="#cb3-60" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-61"><a href="#cb3-61" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-62"><a href="#cb3-62" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-63"><a href="#cb3-63" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, c(feat.sub, feat)): The data seems not</span></span>
-<span id="cb3-64"><a href="#cb3-64" tabindex="-1"></a><span class="co">#&gt; to be discrete, as it should be</span></span>
-<span id="cb3-65"><a href="#cb3-65" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, feat.sub.best): The data seems not to be</span></span>
-<span id="cb3-66"><a href="#cb3-66" tabindex="-1"></a><span class="co">#&gt; discrete, as it should be</span></span>
-<span id="cb3-67"><a href="#cb3-67" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Algorithm:  Sequential Forward Selection&quot;</span></span>
-<span id="cb3-68"><a href="#cb3-68" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Evaluation measure:  Mutual Information&quot;</span></span>
-<span id="cb3-69"><a href="#cb3-69" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb3-70"><a href="#cb3-70" tabindex="-1"></a><span class="co">#&gt; [1,]            1           1            1           0</span></span>
-<span id="cb3-71"><a href="#cb3-71" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-72"><a href="#cb3-72" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-73"><a href="#cb3-73" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-74"><a href="#cb3-74" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-75"><a href="#cb3-75" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-76"><a href="#cb3-76" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-77"><a href="#cb3-77" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-78"><a href="#cb3-78" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-79"><a href="#cb3-79" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-80"><a href="#cb3-80" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-81"><a href="#cb3-81" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-82"><a href="#cb3-82" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-83"><a href="#cb3-83" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-84"><a href="#cb3-84" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-85"><a href="#cb3-85" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-86"><a href="#cb3-86" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-87"><a href="#cb3-87" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-88"><a href="#cb3-88" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-89"><a href="#cb3-89" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-90"><a href="#cb3-90" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-91"><a href="#cb3-91" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-92"><a href="#cb3-92" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-93"><a href="#cb3-93" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-94"><a href="#cb3-94" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-95"><a href="#cb3-95" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-96"><a href="#cb3-96" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-97"><a href="#cb3-97" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-98"><a href="#cb3-98" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-99"><a href="#cb3-99" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-100"><a href="#cb3-100" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-101"><a href="#cb3-101" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-102"><a href="#cb3-102" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-103"><a href="#cb3-103" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-104"><a href="#cb3-104" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-105"><a href="#cb3-105" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-106"><a href="#cb3-106" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-107"><a href="#cb3-107" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-108"><a href="#cb3-108" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-109"><a href="#cb3-109" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-110"><a href="#cb3-110" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-111"><a href="#cb3-111" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-112"><a href="#cb3-112" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-113"><a href="#cb3-113" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-114"><a href="#cb3-114" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-115"><a href="#cb3-115" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-116"><a href="#cb3-116" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-117"><a href="#cb3-117" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-118"><a href="#cb3-118" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-119"><a href="#cb3-119" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-120"><a href="#cb3-120" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-121"><a href="#cb3-121" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-122"><a href="#cb3-122" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-123"><a href="#cb3-123" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-124"><a href="#cb3-124" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-125"><a href="#cb3-125" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-126"><a href="#cb3-126" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-127"><a href="#cb3-127" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-128"><a href="#cb3-128" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-129"><a href="#cb3-129" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-130"><a href="#cb3-130" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-131"><a href="#cb3-131" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-132"><a href="#cb3-132" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-133"><a href="#cb3-133" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-134"><a href="#cb3-134" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-135"><a href="#cb3-135" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-136"><a href="#cb3-136" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-137"><a href="#cb3-137" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-138"><a href="#cb3-138" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-139"><a href="#cb3-139" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-140"><a href="#cb3-140" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-141"><a href="#cb3-141" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-142"><a href="#cb3-142" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-143"><a href="#cb3-143" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-144"><a href="#cb3-144" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-145"><a href="#cb3-145" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-146"><a href="#cb3-146" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-147"><a href="#cb3-147" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-148"><a href="#cb3-148" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-149"><a href="#cb3-149" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-150"><a href="#cb3-150" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-151"><a href="#cb3-151" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-152"><a href="#cb3-152" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-153"><a href="#cb3-153" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-154"><a href="#cb3-154" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-155"><a href="#cb3-155" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-156"><a href="#cb3-156" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-157"><a href="#cb3-157" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-158"><a href="#cb3-158" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-159"><a href="#cb3-159" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-160"><a href="#cb3-160" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-161"><a href="#cb3-161" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-162"><a href="#cb3-162" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-163"><a href="#cb3-163" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-164"><a href="#cb3-164" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-165"><a href="#cb3-165" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-166"><a href="#cb3-166" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-167"><a href="#cb3-167" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-168"><a href="#cb3-168" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-169"><a href="#cb3-169" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-170"><a href="#cb3-170" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-171"><a href="#cb3-171" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-172"><a href="#cb3-172" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-173"><a href="#cb3-173" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(new_subset == 1)]): The</span></span>
-<span id="cb3-174"><a href="#cb3-174" tabindex="-1"></a><span class="co">#&gt; data seems not to be discrete, as it should be</span></span>
-<span id="cb3-175"><a href="#cb3-175" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Algorithm:  Las Vegas&quot;</span></span>
-<span id="cb3-176"><a href="#cb3-176" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Evaluation measure:  Inconsistent Examples Consistency&quot;</span></span>
-<span id="cb3-177"><a href="#cb3-177" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb3-178"><a href="#cb3-178" tabindex="-1"></a><span class="co">#&gt; [1,]            1           0            1           1</span></span>
-<span id="cb3-179"><a href="#cb3-179" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-180"><a href="#cb3-180" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-181"><a href="#cb3-181" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-182"><a href="#cb3-182" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-183"><a href="#cb3-183" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-184"><a href="#cb3-184" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-185"><a href="#cb3-185" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-186"><a href="#cb3-186" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-187"><a href="#cb3-187" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-188"><a href="#cb3-188" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-189"><a href="#cb3-189" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-190"><a href="#cb3-190" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-191"><a href="#cb3-191" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-192"><a href="#cb3-192" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-193"><a href="#cb3-193" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-194"><a href="#cb3-194" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-195"><a href="#cb3-195" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-196"><a href="#cb3-196" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-197"><a href="#cb3-197" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-198"><a href="#cb3-198" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-199"><a href="#cb3-199" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-200"><a href="#cb3-200" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-201"><a href="#cb3-201" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-202"><a href="#cb3-202" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-203"><a href="#cb3-203" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-204"><a href="#cb3-204" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-205"><a href="#cb3-205" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-206"><a href="#cb3-206" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-207"><a href="#cb3-207" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-208"><a href="#cb3-208" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-209"><a href="#cb3-209" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-210"><a href="#cb3-210" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-211"><a href="#cb3-211" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-212"><a href="#cb3-212" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-213"><a href="#cb3-213" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-214"><a href="#cb3-214" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-215"><a href="#cb3-215" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-216"><a href="#cb3-216" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-217"><a href="#cb3-217" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-218"><a href="#cb3-218" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-219"><a href="#cb3-219" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-220"><a href="#cb3-220" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-221"><a href="#cb3-221" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-222"><a href="#cb3-222" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-223"><a href="#cb3-223" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-224"><a href="#cb3-224" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-225"><a href="#cb3-225" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-226"><a href="#cb3-226" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-227"><a href="#cb3-227" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-228"><a href="#cb3-228" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-229"><a href="#cb3-229" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-230"><a href="#cb3-230" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-231"><a href="#cb3-231" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-232"><a href="#cb3-232" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-233"><a href="#cb3-233" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-234"><a href="#cb3-234" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-235"><a href="#cb3-235" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-236"><a href="#cb3-236" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-237"><a href="#cb3-237" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-238"><a href="#cb3-238" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-239"><a href="#cb3-239" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-240"><a href="#cb3-240" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-241"><a href="#cb3-241" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-242"><a href="#cb3-242" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-243"><a href="#cb3-243" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-244"><a href="#cb3-244" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-245"><a href="#cb3-245" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-246"><a href="#cb3-246" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-247"><a href="#cb3-247" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-248"><a href="#cb3-248" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-249"><a href="#cb3-249" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-250"><a href="#cb3-250" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-251"><a href="#cb3-251" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-252"><a href="#cb3-252" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-253"><a href="#cb3-253" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-254"><a href="#cb3-254" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-255"><a href="#cb3-255" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-256"><a href="#cb3-256" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-257"><a href="#cb3-257" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-258"><a href="#cb3-258" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-259"><a href="#cb3-259" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-260"><a href="#cb3-260" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-261"><a href="#cb3-261" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-262"><a href="#cb3-262" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-263"><a href="#cb3-263" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-264"><a href="#cb3-264" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-265"><a href="#cb3-265" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-266"><a href="#cb3-266" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-267"><a href="#cb3-267" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-268"><a href="#cb3-268" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-269"><a href="#cb3-269" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-270"><a href="#cb3-270" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-271"><a href="#cb3-271" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-272"><a href="#cb3-272" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-273"><a href="#cb3-273" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-274"><a href="#cb3-274" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-275"><a href="#cb3-275" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-276"><a href="#cb3-276" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-277"><a href="#cb3-277" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-278"><a href="#cb3-278" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-279"><a href="#cb3-279" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-280"><a href="#cb3-280" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-281"><a href="#cb3-281" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-282"><a href="#cb3-282" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-283"><a href="#cb3-283" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-284"><a href="#cb3-284" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-285"><a href="#cb3-285" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-286"><a href="#cb3-286" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-287"><a href="#cb3-287" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-288"><a href="#cb3-288" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-289"><a href="#cb3-289" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-290"><a href="#cb3-290" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-291"><a href="#cb3-291" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-292"><a href="#cb3-292" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-293"><a href="#cb3-293" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-294"><a href="#cb3-294" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-295"><a href="#cb3-295" tabindex="-1"></a><span class="co">#&gt; Warning in featureSetEval(data, class, features[which(start == 1)]): The data</span></span>
-<span id="cb3-296"><a href="#cb3-296" tabindex="-1"></a><span class="co">#&gt; seems not to be discrete, as it should be</span></span>
-<span id="cb3-297"><a href="#cb3-297" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Algorithm:  Las Vegas&quot;</span></span>
-<span id="cb3-298"><a href="#cb3-298" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Evaluation measure:  Mutual Information&quot;</span></span>
-<span id="cb3-299"><a href="#cb3-299" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
-<span id="cb3-300"><a href="#cb3-300" tabindex="-1"></a><span class="co">#&gt; [1,]            1           1            1           0</span></span></code></pre></div>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; [1] &quot;MDLC&quot;</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            1           0</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Gain Ratio&quot;</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            0           1</span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Symmetrical Uncertain&quot;</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt;      Sepal.Length Sepal.Width Petal.Length Petal.Width</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; [1,]            0           0            0           1</span></span></code></pre></div>
+<p>Search algorithms also share the same interface, so they can be
+combined as well. In this example Sequential Forward Selection, Las
+Vegas, the Genetic Algorithm and Tabu Search are run with all the
+previous evaluation measures. Some of the algorithms are stochastic, so
+a seed is set to obtain reproducible results. The results are collected
+in a table:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>algorithms <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="fu">sequentialForwardSelection</span>(),</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="fu">LasVegas</span>(),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="fu">geneticAlgorithm</span>(<span class="at">popSize =</span> <span class="dv">10</span>, <span class="at">maxiter =</span> <span class="dv">10</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="fu">tabu</span>(<span class="at">iter =</span> <span class="dv">10</span>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>)</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>runAll <span class="ot">&lt;-</span> <span class="cf">function</span>(algorithms, measures) {</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  rows <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>  <span class="cf">for</span> (algorithm <span class="cf">in</span> algorithms) {</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>    <span class="cf">for</span> (m <span class="cf">in</span> measures) {</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>      <span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>      result <span class="ot">&lt;-</span> <span class="fu">algorithm</span>(m<span class="sc">$</span>data, <span class="st">&#39;Species&#39;</span>, m<span class="sc">$</span>measure)</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a>      selected <span class="ot">&lt;-</span> <span class="fu">colnames</span>(result<span class="sc">$</span>bestFeatures)[result<span class="sc">$</span>bestFeatures[<span class="dv">1</span>, ] <span class="sc">==</span> <span class="dv">1</span>]</span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>      rows[[<span class="fu">length</span>(rows) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>        <span class="at">Algorithm =</span> <span class="fu">attr</span>(algorithm, <span class="st">&#39;name&#39;</span>),</span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a>        <span class="at">Measure =</span> <span class="fu">attr</span>(m<span class="sc">$</span>measure, <span class="st">&#39;name&#39;</span>),</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>        <span class="at">Features =</span> <span class="fu">paste</span>(selected, <span class="at">collapse =</span> <span class="st">&#39;, &#39;</span>),</span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>        <span class="at">Value =</span> <span class="fu">round</span>(<span class="fu">as.numeric</span>(result<span class="sc">$</span>bestFitness), <span class="dv">4</span>)</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>      )</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>    }</span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  }</span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  <span class="fu">do.call</span>(rbind, rows)</span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>}</span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">runAll</span>(algorithms, measures))</span></code></pre></div>
+<table>
+<colgroup>
+<col width="39%" />
+<col width="29%" />
+<col width="17%" />
+<col width="13%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Algorithm</th>
+<th align="left">Measure</th>
+<th align="left">Features</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="even">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="odd">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+<tr class="even">
+<td align="left">Las Vegas</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="odd">
+<td align="left">Las Vegas</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="even">
+<td align="left">Las Vegas</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+<tr class="odd">
+<td align="left">Genetic Algorithm</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="even">
+<td align="left">Genetic Algorithm</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="odd">
+<td align="left">Genetic Algorithm</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+<tr class="even">
+<td align="left">Tabu Search</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="odd">
+<td align="left">Tabu Search</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="even">
+<td align="left">Tabu Search</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+</tbody>
+</table>
 <p>Wrapper evaluation measures can also be combined. In the example a
 knn model is used, since the iris problem is a classification problem.
 The FSinR package is able to detect automatically depending on the
 metric whether the objective of the problem is to maximize or minimize.
-To tune the model, the resampling method is established as a 10-fold
-crossvalidation, the dataset is centered and scaled, the accuracy is
-used as a metric, and a grid of the k parameter is performed. The
-wrapper evaluation measure function is created and added to the list of
-features:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>resamplingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">method =</span> <span class="st">&quot;cv&quot;</span>, <span class="at">number =</span> <span class="dv">10</span>)</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>fittingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">preProc =</span> <span class="fu">c</span>(<span class="st">&quot;center&quot;</span>, <span class="st">&quot;scale&quot;</span>), <span class="at">metric =</span> <span class="st">&quot;Accuracy&quot;</span>, <span class="at">tuneGrid =</span> <span class="fu">expand.grid</span>(<span class="at">k =</span> <span class="fu">c</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">20</span>)))</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a></span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>wra <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>, resamplingParams, fittingParams)</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a></span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>measures <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">IEConsistency</span>(), <span class="fu">mutualInformation</span>(), wra)</span></code></pre></div>
+To tune the model, the resampling method is established as a 5-fold
+cross validation, the dataset is centered and scaled, the accuracy is
+used as a metric, and a grid of the k parameter is performed.</p>
+<p>The wrapper evaluation measure is created and added to the list of
+measures, and the algorithms are run again with all of them:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>resamplingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">method =</span> <span class="st">&quot;cv&quot;</span>, <span class="at">number =</span> <span class="dv">5</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>fittingParams <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">preProc =</span> <span class="fu">c</span>(<span class="st">&quot;center&quot;</span>, <span class="st">&quot;scale&quot;</span>), <span class="at">metric =</span> <span class="st">&quot;Accuracy&quot;</span>, <span class="at">tuneGrid =</span> <span class="fu">expand.grid</span>(<span class="at">k =</span> <span class="fu">seq</span>(<span class="dv">1</span>, <span class="dv">15</span>, <span class="at">by =</span> <span class="dv">2</span>)))</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>wra <span class="ot">&lt;-</span> <span class="fu">wrapperEvaluator</span>(<span class="st">&quot;knn&quot;</span>, resamplingParams, fittingParams)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a><span class="fu">attr</span>(wra, <span class="st">&#39;target&#39;</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="co">#&gt; [1] &quot;maximize&quot;</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>measures[[<span class="fu">length</span>(measures) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">measure =</span> wra, <span class="at">data =</span> iris)</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">runAll</span>(algorithms[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>], measures))</span></code></pre></div>
+<table>
+<colgroup>
+<col width="28%" />
+<col width="21%" />
+<col width="39%" />
+<col width="9%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">Algorithm</th>
+<th align="left">Measure</th>
+<th align="left">Features</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="even">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="odd">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+<tr class="even">
+<td align="left">Sequential Forward Selection</td>
+<td align="left">knn Wrapper</td>
+<td align="left">Sepal.Length, Petal.Length, Petal.Width</td>
+<td align="right">0.9733</td>
+</tr>
+<tr class="odd">
+<td align="left">Las Vegas</td>
+<td align="left">MDLC</td>
+<td align="left">Petal.Length</td>
+<td align="right">-192.1499</td>
+</tr>
+<tr class="even">
+<td align="left">Las Vegas</td>
+<td align="left">Gain Ratio</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8714</td>
+</tr>
+<tr class="odd">
+<td align="left">Las Vegas</td>
+<td align="left">Symmetrical Uncertain</td>
+<td align="left">Petal.Width</td>
+<td align="right">0.8705</td>
+</tr>
+<tr class="even">
+<td align="left">Las Vegas</td>
+<td align="left">knn Wrapper</td>
+<td align="left">Sepal.Length, Petal.Width</td>
+<td align="right">0.9667</td>
+</tr>
+</tbody>
+</table>
+<p>The wrapper is much slower than the filter measures, as it trains a
+model for each subset of features evaluated. That is why only the first
+two algorithms are used in this last example.</p>
 </div>
 
 

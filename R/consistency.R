@@ -1,5 +1,4 @@
 # Measures based on consistency
-library(digest)
 
 #' @author Adan M. Rodriguez
 #' @title Rough Set consistency measure
@@ -9,8 +8,6 @@ library(digest)
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import digest
-#' @importFrom stats aggregate
 #' @export
 #'
 #' @examples
@@ -37,33 +34,12 @@ roughsetConsistency <- function() {
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features)
-    feature.data <- data[, features, drop = FALSE]
-    
-    # Store the values of each feature in a hash table
-    hash.vector <- as.factor(apply(feature.data, 1, digest))
-    
-    # If for one value of a feature, we have more than 1 different class, this examples will be inconsistent
-    rough.set <- function(vector) {
-      if ((length(which(vector != 0))) > 1) {
-        return(0)
-      } else {
-        return(max(vector))
-      }
-    }
-    
-    # Calculate consistent examples
-    result <- aggregate(data[[class]], list(hash = hash.vector), function(classes) {
-      return(rough.set(as.vector(table(classes))))
-    })
-    
-    # Calculate rough sets consistecy
-    result <- sum(result[[dim(result)[2]]]) / dim(feature.data)[1]
-    
-    return(result)
+    counts <- contingencyTable(data, class, unlist(features))
+    # A group is consistent only if all its examples have the same class
+    sizes <- rowSums(counts)
+    sum(sizes[rowSums(counts > 0) <= 1]) / nrow(data)
   }
-  
+
   attr(roughsetConsistencyEvaluator,'shortName') <- "roughsetConsistency"
   attr(roughsetConsistencyEvaluator,'name') <- "Rough Set Consistency"
   attr(roughsetConsistencyEvaluator,'target') <- "maximize"
@@ -136,8 +112,6 @@ binaryConsistency <- function() {
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import digest
-#' @importFrom stats aggregate
 #' @export
 #'
 #' @examples
@@ -164,22 +138,9 @@ IEConsistency <- function() {
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features)
-    feature.data <- data[, features, drop = FALSE]
-    
-    # Store the values (column 1) of each feature in a hash table
-    hash.vector <- as.factor(apply(feature.data, 1, digest))
-    
-    # The examples of the majoritarian class, will be the consistent examples
-    result <- aggregate(data[[class]], list(hash = hash.vector), function(classes) {
-      return(max(as.vector(table(classes))))
-    })
-    
-    # Calculate the IEP consistency
-    result <- sum(result[[dim(result)[2]]]) / dim(feature.data)[1]
-    
-    return(result)
+    counts <- contingencyTable(data, class, unlist(features))
+    # The examples of the majority class of each group are the consistent ones
+    sum(do.call(pmax, unname(as.data.frame(counts)))) / nrow(data)
   }
 
   attr(IEConsistencyEvaluator,'shortName') <- "IEConsistency"
@@ -201,8 +162,6 @@ IEConsistency <- function() {
 #' @references
 #'    \insertAllCited{}
 #' @importFrom Rdpack reprompt
-#' @import digest
-#' @importFrom stats aggregate
 #' @export
 #'
 #' @examples
@@ -229,45 +188,12 @@ IEPConsistency <- function() {
     if (!isDataframeDiscrete(data)) {
       warning("The data seems not to be discrete, as it should be")
     }
-    # Get values of the features
-    features <- unlist(features)
-    feature.data = data[, features, drop=FALSE]
-    
-    # Store the values (column 1) of each feature in a hash table
-    hash.vector = as.factor(apply(feature.data, 1, digest))
-    
-    # Count the number of inconsistent pairs
-    example.pairs <- function(vector) {
-      num.class <- sum(vector)
-      
-      # If the number of zeros equals to number of classes - 1... return 0
-      if ((length(which(vector == 0))) == (length(vector) - 1)) {
-        return(0)
-      } else {
-        different <- 0
-        left <- num.class
-        
-        for (i in vector) {
-          ne <- i
-          left <- left - ne
-          different <- different + (ne * left)
-        }
-        return(different)
-      }
-    }
-    
-    # For each value of the feature...
-    inconsistent.pairs <- aggregate(data[[class]], list(hash = hash.vector), function(classes) {
-      return(example.pairs(as.vector(table(classes))))
-    })
-    
-    # Number of pairs = (number of elements * (number of elements - 1)) / 2
-    num.pairs <- (dim(feature.data)[1] * (dim(feature.data)[1] - 1)) / 2
-    
-    # Calculate IEP consistency
-    result <- 1 - (sum(inconsistent.pairs[[dim(inconsistent.pairs)[2]]]) / num.pairs)
-    
-    return(result)
+    counts <- contingencyTable(data, class, unlist(features))
+    # Inconsistent pairs: pairs of examples with the same feature values and different class
+    sizes <- rowSums(counts)
+    inconsistent.pairs <- sum((sizes^2 - rowSums(counts^2)) / 2)
+    num.pairs <- nrow(data) * (nrow(data) - 1) / 2
+    1 - inconsistent.pairs / num.pairs
   }
 
   attr(IEPConsistencyEvaluator,'shortName') <- "IEPConsistency"

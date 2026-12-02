@@ -1,7 +1,7 @@
 context("Individual feature selection search algorithm interface")
 algorithms <- list(selectKBest, selectPercentile, selectThreshold, selectThresholdRange, selectDifference, selectSlope)
 for (algorithm in algorithms) {
-  result <- algorithm()(iris, 'Species', giniIndex())
+  result <- algorithm()(irisDiscrete, 'Species', giniIndex())
   test_that(paste(attr(algorithm(),'name')," output required fields"), {
     expect_true(!is.null(result$bestFeatures))
     expect_true(!is.null(result$featuresSelected))

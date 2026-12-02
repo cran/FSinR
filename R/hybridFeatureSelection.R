@@ -33,7 +33,7 @@
 #' @importFrom Rdpack reprompt
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE) && requireNamespace("randomForest", quietly = TRUE)
 #'\donttest{ 
 #'
 #' ## Examples of the hybrid feature selection process
@@ -74,60 +74,25 @@
 #' }
 #'
 hybridFeatureSelection <- function(data, class, hybridSearcher, evaluator_1, evaluator_2){
-  
-  # Check that the name of the dependent variable exists
-  if(!class%in%colnames(data)){
-    stop('The dependent variable does not exist in the dataset.')
-  }
-  # Check the number of columns
-  if((ncol(data)-1)<2){
-    stop('The feature selection process requires more than 1 feature')
-  }
-  # Check for missing data
-  if( any( apply(data, 2, function(x) { any(is.na(x)) } ) ) ){
-    stop('Feature selection cannot be performed with missing values. Try to impute them previously with the preProcces function of the caret package')
-  }
-  
-  
-  # The search algorithm is called with the evaluation method
-  t <- proc.time() 
-  fsp <- hybridSearcher(data, class, evaluator_1, evaluator_2) 
-  time <- proc.time()-t   
+  checkFeatureSelectionInput(data, class)
 
-  
-  # List with the results
-  res <- list()
-  res[[1]] <- fsp$bestFeatures
-  res[[2]] <- fsp$bestFitness
-  aux <- attr(evaluator_1,"name")
-  auxSeparate <- strsplit(aux, " ")
-  if(auxSeparate[[1]][length(auxSeparate[[1]])]=="Wrapper"){
-    res[[3]] <- "Wrapper"
-    res[[4]] <- auxSeparate[[1]][1]
-  }else{
-    res[[3]] <- "Filter"
-    res[[4]] <- aux
-  }
-  res[[5]] <- attr(evaluator_1,"kind")
-  aux <- attr(evaluator_2,"name")
-  auxSeparate <- strsplit(aux, " ")
-  if(auxSeparate[[1]][length(auxSeparate[[1]])]=="Wrapper"){
-    res[[6]] <- "Wrapper"
-    res[[7]] <- auxSeparate[[1]][1]
-  }else{
-    res[[6]] <- "Filter"
-    res[[7]] <- aux
-  }
-  res[[8]] <- attr(evaluator_2,"kind")  
-  res[[9]] <- attr(hybridSearcher,"name")
-  res[[10]] <- attr(evaluator_1,"target")
-  res[[11]] <- ncol(data)-1
-  column.names <- names(data) 
-  class.position <- which(column.names == class) 
-  res[[12]] <- column.names[-class.position]
-  res[[13]] <- column.names[class.position]
-  res[[14]] <- time
-  names(res) <- c("bestFeatures", "bestValue", "evaluationType_1", "evaluationMethod_1", "measureType_1", "evaluationType_2", "evaluationMethod_2", "measureType_2","searchMethod", "target", "numFeatures", "xNames", "yName", "time")
+  # The search algorithm is called with the evaluation methods
+  time <- system.time(fsp <- hybridSearcher(data, class, evaluator_1, evaluator_2))
 
-  return(res)
+  evaluation_1 <- describeEvaluator(evaluator_1)
+  evaluation_2 <- describeEvaluator(evaluator_2)
+  list(bestFeatures = fsp$bestFeatures,
+       bestValue = fsp$bestFitness,
+       evaluationType_1 = evaluation_1$type,
+       evaluationMethod_1 = evaluation_1$method,
+       measureType_1 = attr(evaluator_1, "kind"),
+       evaluationType_2 = evaluation_2$type,
+       evaluationMethod_2 = evaluation_2$method,
+       measureType_2 = attr(evaluator_2, "kind"),
+       searchMethod = attr(hybridSearcher, "name"),
+       target = attr(evaluator_1, "target"),
+       numFeatures = ncol(data) - 1,
+       xNames = featureNames(data, class),
+       yName = class,
+       time = time)
 }

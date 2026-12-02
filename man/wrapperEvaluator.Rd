@@ -23,6 +23,7 @@ Generates a wrapper function to be used as an evaluator \insertCite{kohavi1997}{
 generaWrapper
 }
 \examples{
+\dontshow{if (requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 \donttest{ 
 
 ## Examples of a wrapper evaluator generation
@@ -52,6 +53,7 @@ wrapper_evaluator <- wrapperEvaluator('knn')
 # Evaluates features directly (parameters: dataset, target variable and features)
 wrapper_evaluator(iris,'Species',c('Sepal.Length','Sepal.Width','Petal.Length','Petal.Width'))
 }
+\dontshow{\}) # examplesIf}
 }
 \references{
 \insertAllCited{}

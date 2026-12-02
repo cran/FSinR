@@ -13,13 +13,15 @@
 #'   \item{gainRatio}{The gain ratio measure. See \code{\link{gainRatio}} }
 #'   \item{giniIndex}{Gini index measure. See \code{\link{giniIndex}} }
 #'   \item{IEConsistency}{Inconsistent Examples consistency measure. See \code{\link{IEConsistency}} }
-#'   \item{IEPConsistency}{Inconsistent Examples Pairs consistency measure. See \code{\link{chiSquared}} }
+#'   \item{IEPConsistency}{Inconsistent Examples Pairs consistency measure. See \code{\link{IEPConsistency}} }
 #'   \item{Jd}{Jd evaluation measure. See \code{\link{Jd}} }
 #'   \item{MDLC}{MDLC evaluation measure. See \code{\link{MDLC}} }
 #'   \item{mutualInformation}{The mutual information measure. See \code{\link{mutualInformation}} }
 #'   \item{roughsetConsistency}{Rough Set consistency measure. See \code{\link{roughsetConsistency}} }
 #'   \item{relief}{Relief. See \code{\link{relief}} }
-#'   \item{ReliefFeatureSetMeasure}{Relief Feature Set Measure evaluation measure. See \code{\link{ReliefFeatureSetMeasure}} }
+#'   \item{normalizedRelief}{Relief normalized between 0 and 1. See \code{\link{normalizedRelief}} }
+#'   \item{ReliefFeatureSetMeasure}{Relief Feature Set Measure evaluation measure (also accepted as \code{RFSM}). See \code{\link{ReliefFeatureSetMeasure}} }
+#'   \item{normalizedReliefFeatureSetMeasure}{Relief Feature Set Measure normalized between 0 and 1. See \code{\link{normalizedReliefFeatureSetMeasure}} }
 #'   \item{symmetricalUncertain}{Symmetrical uncertain measure. See \code{\link{symmetricalUncertain}} }
 #'   
 #' }
@@ -57,70 +59,28 @@
 #' filter_evaluator(iris,'Species',c('Sepal.Length','Sepal.Width','Petal.Length','Petal.Width'))
 #' }
 filterEvaluator <- function(filter, params=list()){
-  
+
   # Check the parameter
   if(!is.list(params)){
     stop('The filter method parameters are not in a list.')
   }
-  
-  # List of supported filter methods
-  algorithms <- list('binaryConsistency', 'chiSquared', 'cramed', 'determinationCoefficient', 'fscore', 'gainRatio', 'giniIndex', 'IEConsistency', 'IEPConsistency', 'Jd', 'MDLC', 'mutualInformation', 'roughsetConsistency', 'relief', 'ReliefFeatureSetMeasure', 'symmetricalUncertain')
-  
-  switch(filter, 
-         'binaryConsistency'={
-           do.call(binaryConsistency,params)
-         },
-         'chiSquared'={
-           do.call(chiSquared,params)
-         },
-         'cramer'={
-           do.call(cramer,params)
-         },
-         'determinationCoefficient'={
-           do.call(determinationCoefficient,params)
-         },
-         'gainRatio'={
-           do.call(gainRatio,params)
-         },
-         'giniIndex'={
-           do.call(giniIndex,params)
-         },
-         'IEConsistency'={
-           do.call(IEConsistency,params)
-         },
-         'IEPConsistency'={
-           do.call(IEPConsistency,params)
-         },
-         'Jd'={
-           do.call(Jd,params)
-         },
-         'MDLC'={
-           do.call(MDLC,params)
-         },
-         'mutualInformation'={
-           do.call(mutualInformation,params)
-         },
-         'roughsetConsistency'={
-           do.call(roughsetConsistency,params)
-         },
-         'relief'={
-           do.call(relief,params)
-         },
-         'ReliefFeatureSetMeasure'={
-           do.call(ReliefFeatureSetMeasure,params)
-         },
-         'normalizedReliefFeatureSetMeasure'={
-           do.call(normalizedReliefFeatureSetMeasure,params)
-         },
-         'symmetricalUncertain'={
-           do.call(symmetricalUncertain,params)
-         },
-         {
-           stop('The filter method passed as a parameter is not supported by the package.')
-         }
-  )
 
+  if(identical(filter, 'RFSM')){ # Short name kept for backwards compatibility
+    filter <- 'ReliefFeatureSetMeasure'
+  }
+  if(!is.character(filter) || length(filter) != 1 || !(filter %in% filterMethods)){
+    stop('The filter method passed as a parameter is not supported by the package.')
+  }
+
+  # The measure is taken from the package namespace, never from the caller's environment
+  do.call(get(filter, envir = environment(filterEvaluator), mode = "function"), params)
 }
+
+# Filter methods available by name in filterEvaluator (each one is a function of the package)
+filterMethods <- c('binaryConsistency', 'chiSquared', 'cramer', 'determinationCoefficient', 'fscore', 'gainRatio', 'giniIndex',
+                   'IEConsistency', 'IEPConsistency', 'Jd', 'MDLC', 'mutualInformation', 'roughsetConsistency', 'relief',
+                   'normalizedRelief', 'ReliefFeatureSetMeasure', 'normalizedReliefFeatureSetMeasure', 'symmetricalUncertain')
+
 attr(filterEvaluator,'shortName') <- "filterGenerator"
 attr(filterEvaluator,'name') <- "Filter Measure Generator"
-attr(filterEvaluator,'methods') <- c('binaryConsistency', 'chiSquared', 'cramer', 'determinationCoefficient', 'fscore', 'gainRatio', 'giniIndex', 'IEConsistency', 'IEPConsistency', 'Jd', 'MDLC', 'mutualInformation', 'roughsetConsistency', 'relief', 'RFSM', 'symmetricalUncertain')
+attr(filterEvaluator,'methods') <- filterMethods

@@ -29,7 +29,7 @@
 #' @importFrom Rdpack reprompt
 #' @export
 #'
-#' @examples
+#' @examplesIf requireNamespace("caret", quietly = TRUE) && requireNamespace("e1071", quietly = TRUE)
 #'\donttest{ 
 #'
 #' ## Examples of the direct feature selection process
@@ -80,50 +80,21 @@
 #' }
 #'
 directFeatureSelection <- function(data, class, directSearcher, evaluator){
-  
-  # Check that the name of the dependent variable exists
-  if(!class%in%colnames(data)){
-    stop('The dependent variable does not exist in the dataset.')
-  }
-  # Check the number of columns
-  if((ncol(data)-1)<2){
-    stop('The feature selection process requires more than 1 feature')
-  }
-  # Check for missing data
-  if( any( apply(data, 2, function(x) { any(is.na(x)) } ) ) ){
-    stop('Feature selection cannot be performed with missing values. Try to impute them previously with the preProcces function of the caret package')
-  }
-  
-  
+  checkFeatureSelectionInput(data, class)
+
   # The direct search algorithm is called with the evaluation method
-  t <- proc.time() 
-  dfsp <- directSearcher(data, class, evaluator) 
-  time <- proc.time()-t   
+  time <- system.time(dfsp <- directSearcher(data, class, evaluator))
 
-  
-  # List with the results
-  res <- list()
-  res[[1]] <- dfsp$bestFeatures
-  res[[2]] <- dfsp$featuresSelected
-  res[[3]] <- dfsp$valuePerFeature
-  aux <- attr(evaluator,"name")
-  auxSeparate <- strsplit(aux, " ")
-  if(auxSeparate[[1]][length(auxSeparate[[1]])]=="Wrapper"){
-    res[[4]] <- "Wrapper"
-    res[[5]] <- auxSeparate[[1]][1]
-  }else{
-    res[[4]] <- "Filter"
-    res[[5]] <- aux
-  }
-  res[[6]] <- attr(directSearcher,"name")
-  res[[7]] <- attr(evaluator,"target")
-  res[[8]] <- ncol(data)-1
-  column.names <- names(data) 
-  class.position <- which(column.names == class) 
-  res[[9]] <- column.names[-class.position]
-  res[[10]] <- column.names[class.position]
-  res[[11]] <- time
-  names(res) <- c("bestFeatures", "featuresSelected", "valuePerFeature", "evaluationType", "evaluationMethod", "searchMethod", "target", "numFeatures", "xNames", "yName", "time")
-
-  return(res)
+  evaluation <- describeEvaluator(evaluator)
+  list(bestFeatures = dfsp$bestFeatures,
+       featuresSelected = dfsp$featuresSelected,
+       valuePerFeature = dfsp$valuePerFeature,
+       evaluationType = evaluation$type,
+       evaluationMethod = evaluation$method,
+       searchMethod = attr(directSearcher, "name"),
+       target = attr(evaluator, "target"),
+       numFeatures = ncol(data) - 1,
+       xNames = featureNames(data, class),
+       yName = class,
+       time = time)
 }

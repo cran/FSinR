@@ -33,113 +33,40 @@
 sequentialForwardSelection <- function(stopCriterion=-1, stop=FALSE) {
   
   sequentialForwardSelectionSearch <- function(data, class, featureSetEval) {
-    
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position]
-    
+    assertSetMeasure(featureSetEval)
+    features <- featureNames(data, class)
+    max <- isMaximize(featureSetEval, data, class)
+
+    maxIterations <- length(features)
     if (stopCriterion != -1) {
-      maxIterations <- min(length(features), stopCriterion)
-    } else {
-      maxIterations <- length(features)
+      maxIterations <- min(maxIterations, stopCriterion)
     }
-    
-    # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
-    
-    
-    # In feat.sub we store the features that are part of the solution
+
+    # feat.sub holds the features included so far; feat.sub.best the best set found and value.max its value
     feat.sub <- c()
-    if(max){ # Classification -> Maximize
-      value.max <- 0
-    }else{ # Regression -> Minimize
-      value.max <- Inf
-    }
     feat.sub.best <- NULL
-    
-    # For each feature...
-    for (i in seq(maxIterations)) {
-      
-      # Find the best feature (only 1) to be included in this step
-      best.feat <- NULL
-      best.feat.value <- NULL
-      
-      # Try to include a feature in the best.feat array
-      
-      for (j in seq(along = features)) {
-        feat <- features[j] 
-        
-        # Find the best feature to include in the result set of features
-        if (! feat %in% feat.sub) {
-          value <- featureSetEval(data, class, c(feat.sub, feat)) 
-          
-          if(max){ # Classification -> Maximize
-            if (is.null(best.feat.value) || value > best.feat.value) {
-              best.feat.value <- value
-              best.feat <- feat
-            }
-          }else{ # Regression -> Minimize
-            if (is.null(best.feat.value) || value < best.feat.value) {
-              best.feat.value <- value
-              best.feat <- feat
-            }
-          }
-          
-        }
+    value.max <- if (max) -Inf else Inf
+    remaining <- features
+
+    for (i in seq_len(maxIterations)) {
+      # Include the feature that gives the best set
+      values <- evaluateSets(data, class, featureSetEval, lapply(remaining, function(feat) c(feat.sub, feat)))
+      best <- bestIndex(values, max)
+      improves <- isBetter(values[[best]], value.max, max)
+      if (stop && !improves) {
+        break
       }
-      
-      # Always save the best evaluation
-      if (length(feat.sub.best) > 0)
-        value.max <- featureSetEval(data, class, feat.sub.best)
-      
-      if(is.factor(data[,class])){ # Classification -> Maximize
-        if(best.feat.value <= value.max && stop) {
-          break
-        }
-      }else{ # Regression -> Minimize
-        if(best.feat.value >= value.max && stop) {
-          break
-        }
+      feat.sub <- c(feat.sub, remaining[best])
+      remaining <- remaining[-best]
+
+      # If the new set is better than the best one, it becomes the best one
+      if (improves) {
+        feat.sub.best <- feat.sub
+        value.max <- values[[best]]
       }
-      
-      feat.sub[length(feat.sub) + 1] <- best.feat 
-      # Remove the included feature, to not evalute it again
-      features <- features[features != best.feat]
-      
-      # If including the new feature, we have a better set of features, we include it
-      if(max){ # Classification -> Maximize
-        if(best.feat.value > value.max) {
-          feat.sub.best <- feat.sub
-        }
-      }else{ # Regression -> Minimize
-        if(best.feat.value < value.max) {
-          feat.sub.best <- feat.sub
-        }
-      }
-      
     }
-    
-    # List with results
-    res <- list(NULL)
-    best.set.aux <- matrix(rep(0,(ncol(data)-1)), ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    best.set.aux[which(column.names[-class.position]%in%feat.sub.best)] <- 1
-    res[[1]] <- best.set.aux
-    res[[2]] <- value.max
-    names(res) <- c("bestFeatures","bestFitness") 
-    
-    res
+
+    list(bestFeatures = subsetMatrix(features, feat.sub.best), bestFitness = value.max)
   }
   attr(sequentialForwardSelectionSearch,'shortName') <- "sfs"
   attr(sequentialForwardSelectionSearch,'name') <- "Sequential Forward Selection"
@@ -179,130 +106,55 @@ sequentialForwardSelection <- function(stopCriterion=-1, stop=FALSE) {
 sequentialFloatingForwardSelection <- function(){
   
   sequentialFloatingForwardSelectionSearch <- function(data, class, featureSetEval) {
-    
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position] 
+    assertSetMeasure(featureSetEval)
+    all.features <- featureNames(data, class)
+    max <- isMaximize(featureSetEval, data, class)
+
     feat.sub <- c()
-    
-    # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
-    
-    
-    if(max){ # Classification -> Maximize
-      value.max <- 0
-    }else{ # Regression -> Minimize
-      value.max <- Inf
-    }
-    
-    
-    # Step 1 (Inclusion): Find the best feature (only 1) to be included in this step
-    for (i in seq(along = features)) {
-      best.feat <- NULL
-      best.feat.value <- NULL
-      
-      # Try to include a feature in the best.feat array
-      for (j in seq(along = features)) {
-        feat <- features[j]
-        
-        # Find the best feature to include in the result set of features
-        if (! feat %in% feat.sub) {
-          value <- featureSetEval(data, class, c(feat.sub, feat)) 
-          
-          if(max){ # Classification -> Maximize
-            if (is.null(best.feat.value) || value > best.feat.value) {
-              best.feat.value <- value
-              best.feat <- feat
-            }
-          }else{ # Regression -> Minimize
-            if (is.null(best.feat.value) || value < best.feat.value) {
-              best.feat.value <- value
-              best.feat <- feat
-            }
-          }
-          
-        }
-      }
-      
+    value.max <- if (max) -Inf else Inf
+    remaining <- all.features
+
+    for (i in seq_along(all.features)) {
+      # Step 1 (Inclusion): find the best feature to be included in this step
+      values <- evaluateSets(data, class, featureSetEval, lapply(remaining, function(feat) c(feat.sub, feat)))
+      best <- bestIndex(values, max)
+      best.feat <- remaining[best]
+
       # Always save the best evaluation
-      if (length(feat.sub) > 0)
+      if (length(feat.sub) > 0) {
         value.max <- featureSetEval(data, class, feat.sub)
-      
-      # If including the new feature, we have a better set of features, we include it
-      if(max){ # Classification -> maximize
-        best <- (best.feat.value > value.max) || (best.feat.value == value.max && value.max == 0) # Pick at least one feature
-      }else{ # Regression -> minimize
-        best <- best.feat.value < value.max
       }
-      
-      if(best) {
-        feat.sub[length(feat.sub) + 1] <- best.feat 
-        features <- features[features != best.feat]
-        
-        # Step 2: Conditional exclusion. Now, if removing a feature, we get a better set of features. We remove it
-        if(length(feat.sub) > 1) {
-          crit.func.max <- featureSetEval(data, class, feat.sub) 
-          continue <- TRUE
-          
-          # We can exclude 1 or more features in each step
-          while (continue == TRUE) {
-            worst.feat.value <- FALSE
-            for (i in seq(along=feat.sub)) {
-              feat <- feat.sub[i] 
-              feat.prueba <- feat.sub
-              feat.prueba <- feat.prueba[feat.prueba != feat]
-              crit.func.eval <- featureSetEval(data, class, feat.prueba)
-              
-              # Check if removing the feature, we get a better or even evaluation
-              if(max){ # Classification -> maximize
-                best.critic <- crit.func.eval >= crit.func.max && crit.func.eval > 0 # Require score to be positive
-              }else{ # Regression -> minimize
-                best.critic <- crit.func.eval <= crit.func.max
-              }
-              
-              if (best.critic) {
+
+      # If including the new feature we get a better set of features, we include it
+      if (isBetter(values[[best]], value.max, max)) {
+        feat.sub <- c(feat.sub, best.feat)
+        remaining <- remaining[-best]
+
+        # Step 2: Conditional exclusion. We remove features while the set does not get worse
+        # (the feature that was just included is not removed)
+        if (length(feat.sub) > 1) {
+          crit.func.max <- featureSetEval(data, class, feat.sub)
+          repeat {
+            worst.feat <- NULL
+            for (feat in setdiff(feat.sub, best.feat)) {
+              crit.func.eval <- featureSetEval(data, class, feat.sub[feat.sub != feat])
+              if (isNoWorse(crit.func.eval, crit.func.max, max)) {
                 worst.feat <- feat
                 crit.func.max <- crit.func.eval
-                worst.feat.value <- TRUE
-                # Do not remove the feature that was just included
-                if(worst.feat == best.feat) 
-                  worst.feat.value <- FALSE
               }
             }
-            # Remove the feature 
-            if (worst.feat.value == TRUE & length(feat.sub) > 1) { # Maintain at least one feature
-              feat.sub <- feat.sub[feat.sub != worst.feat]
-              features[length(features) + 1] <- worst.feat
-            } else {
-              continue <- FALSE
+            # Maintain at least one feature
+            if (is.null(worst.feat) || length(feat.sub) <= 1) {
+              break
             }
+            feat.sub <- feat.sub[feat.sub != worst.feat]
+            remaining <- c(remaining, worst.feat)
           }
         }
       }
-      
     }
-    
-    # List with results
-    res <- list(NULL)
-    best.set.aux <- matrix(rep(0,(ncol(data)-1)), ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    best.set.aux[which(column.names[-class.position]%in%feat.sub)] <- 1
-    res[[1]] <- best.set.aux
-    res[[2]] <- featureSetEval(data, class, feat.sub)
-    names(res) <- c("bestFeatures","bestFitness") 
-    
-    res
+
+    list(bestFeatures = subsetMatrix(all.features, feat.sub), bestFitness = featureSetEval(data, class, feat.sub))
   }
   attr(sequentialFloatingForwardSelectionSearch,'shortName') <- "sffs"
   attr(sequentialFloatingForwardSelectionSearch,'name') <- "Sequential Floating Forward Selection"
@@ -346,94 +198,38 @@ sequentialFloatingForwardSelection <- function(){
 sequentialBackwardSelection <- function(stopCriterion=-1, stop=FALSE) {
   
   sequentialBackwardSelectionSearch <- function(data, class, featureSetEval){
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position] 
-    feat.sub <- as.vector(features)
-    excluded.features <- NULL
-    
+    assertSetMeasure(featureSetEval)
+    features <- featureNames(data, class)
+    max <- isMaximize(featureSetEval, data, class)
+
+    feat.sub <- features
+    maxIterations <- length(features) - 1
     if (stopCriterion != -1) {
-      maxIterations <- min(length(features)-1, stopCriterion)
-    } else {
-      maxIterations <- length(features)-1
+      maxIterations <- min(maxIterations, stopCriterion)
     }
-    
-    # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
-    
-    for (i in seq(maxIterations)) {
+
+    best.value <- NULL
+    for (i in seq_len(maxIterations)) {
       best.value <- featureSetEval(data, class, feat.sub)
-      best.feat <- NULL
-      best.feat.value <- NULL
-      
-      # Step 1 (Exclusion): Eliminate a feature in each step, if with it, we can get a better evaluation (if not, end of the algorithm)
-      for (i in seq(along = feat.sub)) {
-        feat <- feat.sub[i]
-        feat.prueba <- feat.sub
-        feat.prueba <- feat.prueba[feat.prueba != feat]
-        value <- featureSetEval(data, class, feat.prueba)
-        
-        # Find the feature that removing it, we can get a better evaluation
-        if(max){ # Classification -> maximize
-          if (is.null(best.feat.value) || best.feat.value < value) {
-            best.feat.value <- value
-            best.feat <- feat
-          }
-        }else{ # Regression -> minimize
-          if (is.null(best.feat.value) || best.feat.value > value) {
-            best.feat.value <- value
-            best.feat <- feat
-          }
-        }
-        
+
+      # Find the feature whose removal gives the best set
+      values <- evaluateSets(data, class, featureSetEval, lapply(feat.sub, function(feat) feat.sub[feat.sub != feat]))
+      best <- bestIndex(values, max)
+
+      # Remove it if the set does not get worse
+      if (isNoWorse(values[[best]], best.value, max)) {
+        best.value <- values[[best]]
+        feat.sub <- feat.sub[-best]
+      } else if (stop) {
+        break
       }
-      
-      # If removing it we can get a better of even evaluation, we remove it
-      if(max){ # Classification -> maximize
-        if (is.null(best.value) || best.value <= best.feat.value) {
-          best.value <- best.feat.value
-          
-          # Remove the selected feature
-          feat.sub <- feat.sub[feat.sub != best.feat]
-        } else if (stop) {
-          break
-        }
-      }else{ # Regression -> minimize
-        if (is.null(best.value) || best.value >= best.feat.value) {
-          best.value <- best.feat.value
-          
-          # Remove the selected feature
-          feat.sub <- feat.sub[feat.sub != best.feat]
-        } else if (stop) {
-          break
-        }
-      }    
-      
     }
-    
-    # List with results
-    res <- list(NULL)
-    best.set.aux <- matrix(rep(0,(ncol(data)-1)), ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    best.set.aux[which(column.names[-class.position]%in%feat.sub)] <- 1
-    res[[1]] <- best.set.aux
-    res[[2]] <- best.value
-    names(res) <- c("bestFeatures","bestFitness") 
-    
-    res
+    if (is.null(best.value)) {
+      best.value <- featureSetEval(data, class, feat.sub)
+    }
+
+    list(bestFeatures = subsetMatrix(features, feat.sub), bestFitness = best.value)
   }
-  
   attr(sequentialBackwardSelectionSearch,'shortName') <- "sbs"
   attr(sequentialBackwardSelectionSearch,'name') <- "Sequential Backward Selection"
   
@@ -470,122 +266,48 @@ sequentialBackwardSelection <- function(stopCriterion=-1, stop=FALSE) {
 sequentialFloatingBackwardSelection <- function(){
   
   sequentialFloatingBackwardSelectionSearch <- function(data, class, featureSetEval) {
-    if (attr(featureSetEval, 'kind') == "Individual measure") {
-      stop('Only feature set measures can be used');
-    }
-    # Extract and eliminate the class to have only the features in the variable 'features'
-    column.names <- names(data) 
-    class.position <- which(column.names == class) 
-    features <- column.names[-class.position] 
-    feat.sub <- as.vector(features)
+    assertSetMeasure(featureSetEval)
+    features <- featureNames(data, class)
+    max <- isMaximize(featureSetEval, data, class)
+
+    feat.sub <- features
     excluded.features <- c()
-    
-    # Check for maximization-minimization
-    metricTarget <- attr(featureSetEval,'target')
-    if(metricTarget=="maximize"){
-      max <- TRUE
-    }else if(metricTarget=="minimize"){
-      max <- FALSE
-    }else{ # Metric is not specified
-      # Wrapper methods use by default RMSE for regression and Acuraccy for classification (in filter methods the metric is always specified)
-      max <- ifelse(is.factor(data[,class]), TRUE, FALSE)
-    }
-    
-    for (i in seq(length(features) - 1)) {
+
+    for (i in seq_len(length(features) - 1)) {
       best.value <- featureSetEval(data, class, feat.sub)
-      
-      # Step 1 (Exclusion): Eliminate a feature in each step, if with it, we can get a better evaluation (if not, end of the algorithm)
-      best.feat <- NULL
-      best.feat.value <- NULL
-      
-      for (i in seq(along = feat.sub)) {
-        feat <- feat.sub[i]
-        feat.prueba <- feat.sub
-        feat.prueba <- feat.prueba[feat.prueba != feat]
-        value <- featureSetEval(data, class, feat.prueba)
-        # Find the feature that removing it, we can get a better evaluation
-        if(max){ # Classification -> maximize
-          if (is.null(best.feat.value) || best.feat.value < value) {
-            best.feat.value <- value
-            best.feat <- feat
-          }
-        }else{ # Regression -> minimize
-          if (is.null(best.feat.value) || best.feat.value > value) {
-            best.feat.value <- value
-            best.feat <- feat
-          }
-        }
-        
-      }
-      
-      # If removing it we can get a better of even evaluation, we remove it
-      if(max){ # Classification -> maximize
-        best <- best.value <= best.feat.value
-      }else{ # Regression -> minimize
-        best <- best.value >= best.feat.value
-      }
-      
-      if (is.null(best.value) || best) {
-        best.value <- best.feat.value
-        
-        # Remove the selected feature
-        feat.sub <- feat.sub[feat.sub != best.feat]
-        
-        # Save the excluded feature for the future
-        excluded.features[length(excluded.features) + 1] <- best.feat
-        
-        
-        # Step 2: Conditional inclusion.
-        crit.func.max <- featureSetEval(data, class, feat.sub) 
-        continue <- TRUE
-        
-        # We can include 1 or more features in each step
-        while (continue == TRUE) {
-          worst.feat.value <- FALSE
-          
-          # See if including a feature of the removed, we can get a better evaluation
-          for (i in seq(along = excluded.features)) {
-            feat <- excluded.features[i] 
-            feat.prueba <- feat.sub
-            feat.prueba[length(feat.prueba) + 1] <- feat
-            crit.func.eval <- featureSetEval(data, class, feat.prueba)
-            
-            if(max){ # Classification -> maximize
-              best.critic <- crit.func.eval > crit.func.max
-            }else{ # Regression -> minimize
-              best.critic <- crit.func.eval < crit.func.max
-            }
-            
-            if (best.critic) {
+
+      # Step 1 (Exclusion): find the feature whose removal gives the best set
+      values <- evaluateSets(data, class, featureSetEval, lapply(feat.sub, function(feat) feat.sub[feat.sub != feat]))
+      best <- bestIndex(values, max)
+      best.feat <- feat.sub[best]
+
+      # Remove it if the set does not get worse
+      if (isNoWorse(values[[best]], best.value, max)) {
+        feat.sub <- feat.sub[-best]
+        excluded.features <- c(excluded.features, best.feat)
+
+        # Step 2: Conditional inclusion. We include removed features while the set gets better
+        # (the feature that was just removed is not included again)
+        crit.func.max <- featureSetEval(data, class, feat.sub)
+        repeat {
+          worst.feat <- NULL
+          for (feat in setdiff(excluded.features, best.feat)) {
+            crit.func.eval <- featureSetEval(data, class, c(feat.sub, feat))
+            if (isBetter(crit.func.eval, crit.func.max, max)) {
               worst.feat <- feat
               crit.func.max <- crit.func.eval
-              worst.feat.value <- TRUE
-              
-              # Do not include the feature that was just removed
-              if(worst.feat == best.feat) 
-                worst.feat.value <- FALSE
             }
           }
-          # Include the feature in the result set of features
-          if (worst.feat.value == TRUE) {
-            feat.sub[length(feat.sub) + 1] <- worst.feat
-            excluded.features <- excluded.features[excluded.features != worst.feat]  
-          } else {
-            continue <- FALSE
+          if (is.null(worst.feat)) {
+            break
           }
+          feat.sub <- c(feat.sub, worst.feat)
+          excluded.features <- excluded.features[excluded.features != worst.feat]
         }
       }
     }
-    
-    # List with results
-    res <- list(NULL)
-    best.set.aux <- matrix(rep(0,(ncol(data)-1)), ncol=(ncol(data)-1), byrow=FALSE, dimnames=list(c(),column.names[-class.position]))
-    best.set.aux[which(column.names[-class.position]%in%feat.sub)] <- 1
-    res[[1]] <- best.set.aux
-    res[[2]] <- featureSetEval(data, class, feat.sub)
-    names(res) <- c("bestFeatures","bestFitness") 
-    
-    res
+
+    list(bestFeatures = subsetMatrix(features, feat.sub), bestFitness = featureSetEval(data, class, feat.sub))
   }
   attr(sequentialFloatingBackwardSelectionSearch,'shortName') <- "sfbs"
   attr(sequentialFloatingBackwardSelectionSearch,'name') <- "Sequential Floating Backward Selection"

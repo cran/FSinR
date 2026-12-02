@@ -17,13 +17,15 @@ filterEvaluator(filter, params = list())
 \item{gainRatio}{The gain ratio measure. See \code{\link{gainRatio}} }
 \item{giniIndex}{Gini index measure. See \code{\link{giniIndex}} }
 \item{IEConsistency}{Inconsistent Examples consistency measure. See \code{\link{IEConsistency}} }
-\item{IEPConsistency}{Inconsistent Examples Pairs consistency measure. See \code{\link{chiSquared}} }
+\item{IEPConsistency}{Inconsistent Examples Pairs consistency measure. See \code{\link{IEPConsistency}} }
 \item{Jd}{Jd evaluation measure. See \code{\link{Jd}} }
 \item{MDLC}{MDLC evaluation measure. See \code{\link{MDLC}} }
 \item{mutualInformation}{The mutual information measure. See \code{\link{mutualInformation}} }
 \item{roughsetConsistency}{Rough Set consistency measure. See \code{\link{roughsetConsistency}} }
 \item{relief}{Relief. See \code{\link{relief}} }
-\item{ReliefFeatureSetMeasure}{Relief Feature Set Measure evaluation measure. See \code{\link{ReliefFeatureSetMeasure}} }
+\item{normalizedRelief}{Relief normalized between 0 and 1. See \code{\link{normalizedRelief}} }
+\item{ReliefFeatureSetMeasure}{Relief Feature Set Measure evaluation measure (also accepted as \code{RFSM}). See \code{\link{ReliefFeatureSetMeasure}} }
+\item{normalizedReliefFeatureSetMeasure}{Relief Feature Set Measure normalized between 0 and 1. See \code{\link{normalizedReliefFeatureSetMeasure}} }
 \item{symmetricalUncertain}{Symmetrical uncertain measure. See \code{\link{symmetricalUncertain}} }
 
 }}

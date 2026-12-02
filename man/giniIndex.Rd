@@ -10,7 +10,7 @@ giniIndex()
 Returns a function that is used to generate an evaluation set measure using the Gini index value for the selected features.
 }
 \description{
-Generates an evaluation function that calculates the gini index \insertCite{Ceriani2012}{FSinR} of discrete features (set measure). This function is called internally within the \code{\link{filterEvaluator}} function.
+Generates an evaluation function that calculates the gini index \insertCite{Ceriani2012}{FSinR} of discrete features (set measure). The features should be discrete: with continuous features almost every value is unique, so the index is trivially close to 1 and a warning is raised. This function is called internally within the \code{\link{filterEvaluator}} function.
 }
 \examples{
 \donttest{ 

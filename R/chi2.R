@@ -35,6 +35,8 @@ cramer <- function() {
     for (i in feature.data) {
       # Count the number of times that each class is repeated for an attribute value
       joint <- table(classes, i)
+      # Ignore unused levels (factors): empty rows/columns do not take part in the test
+      joint <- joint[rowSums(joint) > 0, colSums(joint) > 0, drop = FALSE]
       
       # Count the number of times the class 'j' appears
       row.sums <- rowSums(joint)
@@ -49,9 +51,7 @@ cramer <- function() {
       # Transpose matrix with t() function, and calculate matrix multiplication
       expected <- t(as.matrix(feature.count) %*% t(as.matrix(class.prob)))
       # (observed - expected)² / expected
-      # Fix to avoid joint = 0, expected = 0, chi.squared = NaN:
       jointExpectedRelation <- ((joint - expected) ^ 2) / expected
-      jointExpectedRelation <- replace(jointExpectedRelation, is.na(jointExpectedRelation), 1)
       chi.squared <- sum(jointExpectedRelation)
       
       # Calculate Cramer V measure: sqrt( (X²/n) / (min(k-1, r-1))

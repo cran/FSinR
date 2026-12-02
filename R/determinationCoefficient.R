@@ -26,6 +26,11 @@
 determinationCoefficient <- function() {
   
   determinationCoefficientEvaluator <- function(data, class, features) {
+    # An empty set of features explains nothing
+    if (!length(features)) {
+      return(0)
+    }
+
     # Create the formula formed with the features and the class
     #data2$class <- as.numeric(as.character(data2$class))
     formula <- as.formula(paste(class, "~", paste(features, collapse = "+")))

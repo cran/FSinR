@@ -4,6 +4,8 @@ data1 <- get(load('../data/dataClass.RData'))
 data2 <- get(load("../data/dataReg.RData"))
 
 test_that("Classification", {
+  skip_if_not_installed("caret")
+  skip_if_not_installed("e1071")
 
   # Wrapper method
   resamplingParams <- list(method = "cv", number = 5)
@@ -19,6 +21,7 @@ test_that("Classification", {
 })
 
 test_that("Regression", {
+  skip_if_not_installed("caret")
 
   # Wrapper method
   resamplingParams <- list(method = "cv", number = 3)
